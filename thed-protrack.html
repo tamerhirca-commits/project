@@ -1,0 +1,2968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>thed tracker v0.6</title>
+    
+    <!-- Tailwind CSS & Google Fonts (Inter for UI prose, Fira Code for tabular/mono data) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --panel-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-dim: #64748b;
+            --accent-teal: #0d9488;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Tab Buttons */
+        .tab-btn {
+            border: 1px solid transparent;
+            border-bottom: none;
+            background: transparent;
+            margin-bottom: -1px;
+            border-radius: 8px 8px 0 0;
+            padding: 0.75rem 1.25rem;
+            color: #475569;
+            transition: all 0.15s ease-in-out;
+            font-size: 0.8125rem;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .tab-btn:hover {
+            background-color: #e2e8f0;
+            color: #0f172a;
+        }
+        .tab-btn.active {
+            background-color: #ffffff;
+            border-color: #cbd5e1;
+            border-bottom: 1px solid #ffffff;
+            color: #0d9488;
+        }
+
+        /* Range Slider */
+        .slider-custom {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            outline: none;
+        }
+        .slider-custom::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-teal);
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            transition: transform 0.1s ease;
+        }
+        .slider-custom::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        .slider-custom:disabled::-webkit-slider-thumb {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Gantt Grid & Bars */
+        .gantt-grid-bg {
+            background-image: linear-gradient(to right, #e2e8f0 1px, transparent 1px);
+        }
+        .gantt-forecast-bar {
+            background-image: repeating-linear-gradient(
+                -45deg,
+                rgba(99, 102, 241, 0.18),
+                rgba(99, 102, 241, 0.18) 5px,
+                rgba(99, 102, 241, 0.34) 5px,
+                rgba(99, 102, 241, 0.34) 10px
+            );
+            border: 1px dashed #6366f1;
+        }
+        .milestone-diamond {
+            width: 14px;
+            height: 14px;
+            transform: rotate(45deg);
+            border-radius: 2px;
+        }
+
+        /* Toast Notification */
+        #toast-box {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 3000;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(100px);
+            opacity: 0;
+            pointer-events: none;
+        }
+        #toast-box.visible {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        body .uppercase { text-transform: none !important; }
+        /* Print Support */
+        @media print {
+            @page { size: A4 portrait; margin: 12mm; }
+            .no-print { display: none !important; }
+            body, html { height: auto !important; overflow: visible !important; background: #fff !important; }
+            main { overflow: visible !important; display: block !important; }
+            #view-dashboard, #view-progress { display: block !important; overflow: visible !important; }
+            body.print-report-mode header,
+            body.print-report-mode #integrity-banner,
+            body.print-report-mode #view-dashboard,
+            body.print-report-mode #view-progress,
+            body.print-report-mode #view-gantt { display: none !important; }
+            body.print-report-mode #view-report { display: block !important; overflow: visible !important; background: #fff !important; }
+            body.print-report-mode #report-preview-scroll { overflow: visible !important; padding: 0 !important; background: #fff !important; }
+            body.print-report-mode .report-paper {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+        }
+
+        /* In-App Report Preview Sheet */
+        .report-paper {
+            font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+            font-size: 9pt;
+            line-height: 1.15;
+            color: #0f172a;
+            background: #ffffff;
+            min-width: 0;
+            max-width: 794px;
+            margin: 0 auto;
+            padding: 20px 24px 16px 24px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            min-height: 980px;
+        }
+        .report-paper table,
+        .report-paper td,
+        .report-paper th,
+        .report-paper p,
+        .report-paper div,
+        .report-paper span,
+        .report-paper h1,
+        .report-paper h2 {
+            font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+            line-height: 1.15;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col text-slate-800 antialiased">
+
+    <!-- Top Application Header -->
+    <header class="px-4 py-3 border-b border-slate-200 bg-white shadow-sm z-30 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-lg bg-teal-600 text-white flex items-center justify-center font-mono font-bold text-lg shadow-sm flex-shrink-0">
+                t
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 id="header-title" class="text-lg sm:text-xl font-bold text-slate-900 truncate">thed tracker</h1>
+                    <span id="header-version" class="hidden px-2 py-0.5 text-xs font-mono font-semibold bg-amber-100 text-amber-800 border border-amber-200 rounded-md"></span>
+                    <span id="unsaved-badge" class="hidden px-2 py-0.5 text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200 rounded-md">Unsaved</span>
+                </div>
+                <p id="header-subtitle" class="text-xs font-medium text-slate-500 truncate mt-0.5">Load a project JSON or saved CSV to begin tracking.</p>
+            </div>
+        </div>
+        
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 no-print">
+            <div class="flex items-center gap-2 bg-teal-50/70 border border-teal-200 rounded-lg px-2.5 py-1.5">
+                <label for="as-of-date" class="text-xs font-bold text-teal-800 uppercase tracking-wide whitespace-nowrap">As-Of</label>
+                <input type="date" id="as-of-date" class="bg-transparent text-xs sm:text-sm font-mono font-semibold text-teal-900 outline-none cursor-pointer">
+            </div>
+            
+            <button id="btn-save" onclick="saveProgress()" class="px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-800 text-white rounded-lg hover:bg-slate-700 shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Save Progress JSON" disabled>
+                Save JSON
+            </button>
+            <button id="btn-save-csv" onclick="saveCsv()" class="px-3 py-2 text-xs sm:text-sm font-semibold bg-white text-slate-800 border border-slate-300 rounded-lg hover:bg-slate-100 disabled:opacity-40" disabled>Save CSV</button>
+            <button id="btn-preview" onclick="switchTab('report')" class="px-3 py-2 text-xs sm:text-sm font-semibold bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Preview Report Before Export" disabled>
+                Preview
+            </button>
+            <button id="btn-export" onclick="exportDocx()" class="px-3 py-2 text-xs sm:text-sm font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-100 shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Export formatted .docx progress report" disabled>
+                Export DOCX
+            </button>
+            <button onclick="requestLoadProject()" class="px-3 py-2 text-xs sm:text-sm font-semibold bg-teal-600 text-white rounded-lg hover:bg-teal-700 shadow-sm transition-colors">
+                Load JSON
+            </button>
+            <input type="file" id="file-input" accept=".json,.csv,text/csv,application/json" class="hidden">
+        </div>
+    </header>
+
+    <!-- Integrity Warning Banner (Circular Dependencies / Data Notices) -->
+    <div id="integrity-banner" class="hidden px-4 py-2 bg-rose-50 border-b border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-center justify-between gap-2 no-print">
+        <span id="integrity-banner-text"></span>
+        <button onclick="document.getElementById('integrity-banner').classList.add('hidden')" class="text-rose-600 hover:text-rose-900 font-bold px-2">&times;</button>
+    </div>
+
+    <!-- Empty State (Shown before any project is loaded) -->
+    <section id="empty-state" class="flex-1 flex items-center justify-center p-6 bg-slate-50">
+        <div id="drop-zone" class="w-full max-w-xl bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 sm:p-12 text-center shadow-sm transition-colors hover:border-teal-400">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900 mb-2">Load a Project Schedule</h2>
+            <p class="text-sm text-slate-600 mb-6 max-w-md mx-auto">
+                Drag and drop a project <span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">.json / .csv</span> file here, or browse from your computer to track progress, dependencies, and forecasted delays.
+            </p>
+            <button onclick="document.getElementById('file-input').click()" class="px-5 py-2.5 text-sm font-semibold bg-teal-600 text-white rounded-lg hover:bg-teal-700 shadow-sm transition-colors">
+                Choose JSON / CSV file
+            </button>
+            <p class="text-xs text-slate-500 mt-4">Supports structured targets, risks, milestones, and CPM dependencies (FS, SS, FF, SF).</p>
+        </div>
+    </section>
+
+    <!-- Main Workspace (Shown once a project is loaded) -->
+    <main id="app-workspace" class="hidden flex-1 overflow-hidden flex flex-col">
+        <!-- Navigation Tabs -->
+        <div class="flex items-center justify-between border-b border-slate-300 bg-slate-100 px-4 pt-2 no-print overflow-x-auto">
+            <div class="flex gap-1">
+                <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+                <button class="tab-btn" data-tab="progress" onclick="switchTab('progress')">Update progress</button>
+                <button class="tab-btn" data-tab="gantt" onclick="switchTab('gantt')">Tracking gantt</button>
+                <button class="tab-btn" data-tab="report" onclick="switchTab('report')">Report preview</button>
+            </div>
+            <button onclick="requestCloseProject()" class="text-xs font-medium text-slate-500 hover:text-rose-600 px-2 py-1 rounded transition-colors whitespace-nowrap" title="Close current project and clear local backup">
+                Close Project
+            </button>
+        </div>
+
+        <!-- 1. Dashboard View -->
+        <div id="view-dashboard" class="flex-1 overflow-auto bg-slate-50 p-4 sm:p-6">
+            <div class="max-w-5xl mx-auto space-y-6">
+                <!-- Project Closure Notice Banner -->
+                <div id="dashboard-project-closure" class="hidden w-full"></div>
+
+                <!-- Primary KPI Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Completion</p>
+                        <p class="text-2xl sm:text-3xl font-mono font-bold text-teal-600" id="dash-pct">0.0%</p>
+                        <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                            <div id="dash-pct-bar" class="h-full bg-teal-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Baseline Dur</p>
+                        <p class="text-2xl sm:text-3xl font-mono font-bold text-slate-800" id="dash-base-dur">0 D</p>
+                        <p class="text-xs text-slate-500 mt-1" id="dash-base-finish">Finish: —</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Forecast Dur</p>
+                        <p class="text-2xl sm:text-3xl font-mono font-bold text-indigo-600" id="dash-forecast-dur">0 D</p>
+                        <p class="text-xs text-slate-500 mt-1" id="dash-forecast-finish">Finish: —</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Projected Delay</p>
+                        <p class="text-2xl sm:text-3xl font-mono font-bold text-emerald-600" id="dash-delay">0 D</p>
+                        <p class="text-xs text-slate-500 mt-1" id="dash-target-var">Target: —</p>
+                    </div>
+                </div>
+
+                <!-- Task Execution Summary -->
+                <div class="bg-white p-5 sm:p-6 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Task Execution Summary</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 text-center">
+                        <div class="p-3 rounded-lg bg-emerald-50/60 border border-emerald-100">
+                            <p class="text-2xl sm:text-3xl font-mono font-bold text-emerald-600" id="stat-done">0</p>
+                            <p class="text-xs font-semibold text-slate-600 mt-1">Completed</p>
+                        </div>
+                        <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-100">
+                            <p class="text-2xl sm:text-3xl font-mono font-bold text-blue-600" id="stat-active">0</p>
+                            <p class="text-xs font-semibold text-slate-600 mt-1">In Progress</p>
+                        </div>
+                        <div class="p-3 rounded-lg bg-rose-50/60 border border-rose-100">
+                            <p class="text-2xl sm:text-3xl font-mono font-bold text-rose-600" id="stat-late">0</p>
+                            <p class="text-xs font-semibold text-slate-600 mt-1">Delayed / Late</p>
+                        </div>
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                            <p class="text-2xl sm:text-3xl font-mono font-bold text-slate-600" id="stat-pending-ok">0</p>
+                            <p class="text-xs font-semibold text-slate-600 mt-1">Upcoming</p>
+                        </div>
+                        <div class="p-3 rounded-lg bg-amber-50/60 border border-amber-100">
+                            <p class="text-2xl sm:text-3xl font-mono font-bold text-amber-600" id="stat-pending-late">0</p>
+                            <p class="text-xs font-semibold text-slate-600 mt-1">Late Start</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project Charter Overview (Handles new JSON fields cleanly) -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">Charter &amp; Budget</h3>
+                        <dl class="space-y-2 text-sm">
+                            <div class="flex justify-between gap-2">
+                                <dt class="text-slate-500">Manager</dt>
+                                <dd id="meta-manager" class="font-semibold text-slate-800 text-right">—</dd>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <dt class="text-slate-500">Sponsor</dt>
+                                <dd id="meta-sponsor" class="font-semibold text-slate-800 text-right">—</dd>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <dt class="text-slate-500">Core Team</dt>
+                                <dd id="meta-team" class="font-medium text-slate-700 text-right">—</dd>
+                            </div>
+                            <div class="flex justify-between gap-2 pt-2 border-t border-slate-100">
+                                <dt class="text-slate-500">Target Budget</dt>
+                                <dd id="meta-budget" class="font-mono font-semibold text-slate-800">—</dd>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <dt class="text-slate-500">Est. Task Cost</dt>
+                                <dd id="meta-est-cost" class="font-mono font-semibold text-slate-800">—</dd>
+                            </div>
+                        </dl>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 lg:col-span-2 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Project Targets &amp; Risks</h3>
+                            <button onclick="openProjectClosureModal(false)" class="px-2.5 py-1 text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors no-print">
+                                Update Targets &amp; Risks
+                            </button>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Inherited Targets</h4>
+                            <div id="dash-targets-container" class="text-sm text-slate-700"></div>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Inherited Risks</h4>
+                            <div id="dash-risks-container" class="text-sm text-slate-700"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Update Progress View -->
+        <div id="view-progress" class="flex-1 overflow-hidden hidden flex flex-col bg-white">
+            <!-- Filter & Search Toolbar -->
+            <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 no-print">
+                <div class="flex items-center gap-2 flex-1 min-w-[200px] max-w-md">
+                    <input type="text" id="task-search" placeholder="Search by ID or task name..." class="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-lg outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="status-filter" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-white border border-slate-300 rounded-lg outline-none focus:border-teal-500">
+                        <option value="all">All Statuses</option>
+                        <option value="active">In Progress / On Track</option>
+                        <option value="late">Delayed / Late</option>
+                        <option value="pending">Not Started</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                    <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600 cursor-pointer select-none px-2 py-1 rounded hover:bg-slate-200/60">
+                        <input type="checkbox" id="hide-completed" class="rounded accent-teal-600">
+                        Hide Completed
+                    </label>
+                </div>
+            </div>
+
+            <!-- Scrollable Table Container -->
+            <div class="flex-1 overflow-auto">
+                <table class="w-full text-sm border-collapse">
+                    <thead class="sticky top-0 bg-slate-100 border-b border-slate-200 z-20">
+                        <tr>
+                            <th class="w-20 p-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-200 transition-colors select-none" onclick="sortTasks('id')">
+                                ID <span id="sort-ind-id" class="text-slate-400">↕</span>
+                            </th>
+                            <th class="p-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-200 transition-colors select-none" onclick="sortTasks('name')">
+                                Task Name <span id="sort-ind-name" class="text-slate-400"></span>
+                            </th>
+                            <th class="w-24 p-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-200 transition-colors select-none" onclick="sortTasks('dur')">
+                                Dur <span id="sort-ind-dur" class="text-slate-400"></span>
+                            </th>
+                            <th class="w-1/3 min-w-[220px] p-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-200 transition-colors select-none" onclick="sortTasks('progress')">
+                                Progress <span id="sort-ind-progress" class="text-slate-400"></span>
+                            </th>
+                            <th class="w-32 p-3 text-center text-xs font-bold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-200 transition-colors select-none" onclick="sortTasks('status')">
+                                Status <span id="sort-ind-status" class="text-slate-400"></span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="progress-table-body" class="divide-y divide-slate-100">
+                        <!-- Rendered in batch via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. Tracking Gantt View -->
+        <div id="view-gantt" class="flex-1 overflow-hidden hidden flex flex-col bg-white">
+            <!-- Fixed Gantt Toolbar (Never scrolls away) -->
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 z-30 no-print">
+                <div class="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-slate-300 inline-block"></span> Baseline</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Completed / On Track</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Delayed / Late</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm gantt-forecast-bar inline-block"></span> Forecast</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rotate-45 bg-amber-500 inline-block"></span> Milestone</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-forecast-bars" checked class="rounded accent-indigo-600">
+                        Show Forecast
+                    </label>
+                    <div class="flex items-center gap-2 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Scale</span>
+                        <input type="range" id="gantt-zoom" min="16" max="80" value="36" class="w-24 accent-teal-600 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Split Gantt Container (Sticky left task list + synchronized timeline) -->
+            <div id="gantt-scroll-area" class="flex-1 overflow-auto relative">
+                <div id="gantt-canvas" class="flex min-w-max">
+                    <!-- Frozen Left Column -->
+                    <div id="gantt-left-col" class="sticky left-0 z-20 bg-white border-r border-slate-300 shadow-[2px_0_6px_rgba(0,0,0,0.04)] flex-shrink-0 w-56 sm:w-64">
+                        <div class="h-10 px-3 border-b border-slate-200 bg-slate-100 sticky top-0 z-30 flex items-center text-xs font-bold text-slate-600 uppercase tracking-wider">
+                            Task
+                        </div>
+                        <div id="gantt-task-list"></div>
+                    </div>
+
+                    <!-- Right Timeline Area -->
+                    <div id="gantt-right-col" class="relative flex-1">
+                        <div id="gantt-header" class="flex h-10 border-b border-slate-200 sticky top-0 bg-slate-50 z-10"></div>
+                        <div id="gantt-body" class="relative gantt-grid-bg"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Report Preview View -->
+        <div id="view-report" class="flex-1 overflow-hidden hidden flex flex-col bg-slate-200/70">
+            <!-- Fixed Preview Toolbar -->
+            <div class="px-4 py-2.5 border-b border-slate-300 bg-slate-50 flex flex-wrap items-center justify-between gap-3 z-20 no-print">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span id="report-preview-badge" class="px-2.5 py-1 rounded-md text-xs font-bold border bg-amber-50 text-amber-800 border-amber-300">
+                        Interim draft
+                    </span>
+                    <span id="report-preview-summary" class="text-xs font-medium text-slate-600"></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openProjectClosureModal(false)" class="px-3 py-1.5 text-xs font-semibold bg-white border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-50 transition-colors">
+                        Update Targets &amp; Risks
+                    </button>
+                    <button onclick="printReportPreview()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 transition-colors">
+                        Print / PDF
+                    </button>
+                    <button onclick="exportDocx()" class="px-3 py-1.5 text-xs font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                        Export DOCX
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Print-Sheet Canvas -->
+            <div id="report-preview-scroll" class="flex-1 overflow-auto p-4 sm:p-6">
+                <div id="report-preview-container" class="report-paper">
+                    <!-- Populated dynamically via renderReportPreview() -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="bg-slate-900 text-white px-4 py-2.5 rounded-lg text-sm font-semibold shadow-lg"></div>
+
+    <!-- Universal Task Update / Closure Modal -->
+    <div id="update-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center z-[2000] p-4" data-modal-backdrop="update">
+        <div class="bg-white rounded-xl p-6 w-full max-w-lg shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+            <div class="flex items-start justify-between gap-2 mb-1">
+                <h3 class="text-lg font-bold text-slate-900" id="update-title">Task Record</h3>
+                <button onclick="cancelUpdate()" class="text-slate-400 hover:text-slate-700 text-xl leading-none font-bold">&times;</button>
+            </div>
+            <p class="text-sm text-slate-600 mb-4 font-medium" id="update-subtitle"></p>
+
+            <!-- True Closure Date Picker (Shown for Task Closure / Completed Tasks) -->
+            <div id="update-closure-date-wrap" class="hidden mb-4 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="update-closure-date" class="text-xs font-bold text-slate-700 uppercase tracking-wider">True Closure Date</label>
+                    <span id="update-baseline-hint" class="text-xs font-mono text-slate-500"></span>
+                </div>
+                <input type="date" id="update-closure-date" class="mt-1.5 w-full px-3 py-1.5 text-sm font-mono font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20">
+            </div>
+            
+            <textarea id="update-text" class="w-full h-36 p-3 border border-slate-300 rounded-lg outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 resize-none text-sm text-slate-800" placeholder="Detail the current status, outcomes, or deliverables..."></textarea>
+            
+            <div class="flex flex-wrap justify-between items-center mt-3 gap-2">
+                <span id="update-char-count" class="text-xs font-semibold text-slate-500"></span>
+                <div class="flex gap-2 ml-auto">
+                    <button onclick="cancelUpdate()" class="px-4 py-2 text-sm font-semibold bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors">Cancel</button>
+                    <button onclick="submitUpdate()" id="update-submit-btn" class="px-4 py-2 text-sm font-semibold bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors">Save Record</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formal Project Closure Modal -->
+    <div id="project-closure-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center z-[2000] p-4" data-modal-backdrop="closure">
+        <div class="bg-white rounded-xl p-6 w-full max-w-4xl shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+            <div class="flex items-start justify-between gap-2 mb-1">
+                <h3 class="text-xl font-bold text-indigo-700" id="pc-modal-title">Targets &amp; Risks Closure Assessment</h3>
+                <button onclick="cancelProjectClosure()" class="text-slate-400 hover:text-slate-700 text-xl leading-none font-bold">&times;</button>
+            </div>
+            <p class="text-sm text-slate-600 mb-4" id="pc-modal-subtitle">Review the inherited targets and risks from the original project file and record their current status before issuing the final report.</p>
+            
+            <div class="space-y-6 max-h-[62vh] overflow-y-auto pr-2">
+                <!-- Dynamic Inherited Targets Assessment -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">1. Inherited Project Targets — Status &amp; Attainment</h4>
+                    <div id="pc-targets-editor" class="space-y-3"></div>
+                </div>
+
+                <!-- Dynamic Inherited Risks Assessment -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">2. Inherited Project Risks — Outcome &amp; Mitigation Update</h4>
+                    <div id="pc-risks-editor" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center mt-6 gap-2 pt-4 border-t border-slate-100">
+                <span id="pc-validation-msg" class="text-xs font-semibold text-slate-500"></span>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button onclick="cancelProjectClosure()" class="px-4 py-2 text-sm font-semibold bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors">Cancel</button>
+                    <button onclick="submitProjectClosure()" id="pc-submit-btn" class="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors opacity-50 cursor-not-allowed" disabled>Save Assessment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unsaved Progress / Close Project Verification Modal -->
+    <div id="unsaved-guard-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center z-[2500] p-4" data-modal-backdrop="guard">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+            <div class="flex items-start gap-3">
+                <div id="guard-icon-wrap" class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h3 id="guard-title" class="text-lg font-bold text-slate-900">Unsaved Progress Detected</h3>
+                    <p id="guard-message" class="text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="flex flex-wrap justify-end items-center gap-2 mt-6 pt-4 border-t border-slate-100">
+                <button type="button" onclick="guardCancel()" class="px-3.5 py-2 text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors">
+                    Cancel
+                </button>
+                <button type="button" id="guard-discard-btn" onclick="guardDiscardAndProceed()" class="px-3.5 py-2 text-xs sm:text-sm font-semibold bg-white border border-rose-300 text-rose-700 rounded-lg hover:bg-rose-50 transition-colors">
+                    Discard &amp; Close
+                </button>
+                <button type="button" id="guard-save-btn" onclick="guardSaveAndProceed()" class="px-3.5 py-2 text-xs sm:text-sm font-semibold bg-teal-600 text-white rounded-lg hover:bg-teal-700 shadow-sm transition-colors">
+                    Save Progress &amp; Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           STATE & CONSTANTS
+           ========================================================================== */
+        const STORAGE_KEY = 'thed_tracker_v04_state';
+        const GANTT_ROW_HEIGHT = 42;
+        const MIN_TASK_CLOSURE_CHARS = 30;
+        const TASK_DELAY_PENALTY_PER_DAY = 1;
+        const MILESTONE_DELAY_PENALTY_PER_DAY = 2;
+
+        let projectData = null;
+        let baselineTasks = [];
+        let taskMap = new Map();
+        let baselineMap = new Map();
+        let forecastMap = new Map();
+
+        let projectDuration = 0;
+        let forecastDuration = 0;
+        let unitWidth = 36;
+        let activeTab = 'dashboard';
+        let isDirty = false;
+        let sortState = { key: 'id', asc: true };
+        let ganttRafId = null;
+
+        // Modal State
+        let pendingUpdateTaskId = null;
+        let pendingUpdateProgress = 0;
+        let previousTaskProgress = 0;
+        let isClosureEnforced = false;
+        let pendingExportAfterClosure = false;
+        let pendingGuardAction = null;
+
+        let asOfInput = null;
+        let toastTimeout = null;
+
+        /* ==========================================================================
+           UTILITIES (SAFE HTML, UTC DATE MATH, FORMATTING)
+           ========================================================================== */
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return '';
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function parseDateToUtcMs(dateStr) {
+            if (!dateStr || typeof dateStr !== 'string') return NaN;
+            const parts = dateStr.trim().split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return NaN;
+            return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function isValidISODate(date) {
+            if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+            const time = parseDateToUtcMs(date);
+            return Number.isFinite(time) && new Date(time).toISOString().slice(0,10) === date;
+        }
+        function diffDays(startStr, endStr) {
+            const s = parseDateToUtcMs(startStr);
+            const e = parseDateToUtcMs(endStr);
+            if (isNaN(s) || isNaN(e)) return 0;
+            return Math.round((e - s) / 86400000);
+        }
+
+        function addDaysToDateStr(dateStr, days) {
+            const base = parseDateToUtcMs(dateStr);
+            if (isNaN(base)) return '—';
+            const d = new Date(base + Math.round(days) * 86400000);
+            const y = d.getUTCFullYear();
+            const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(d.getUTCDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function formatShortUtcDate(dateStr, dayOffset) {
+            const base = parseDateToUtcMs(dateStr);
+            if (isNaN(base)) return `D${dayOffset}`;
+            const d = new Date(base + dayOffset * 86400000);
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            return `${months[d.getUTCMonth()]} ${d.getUTCDate()}`;
+        }
+
+        function getTodayLocalStr() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatCurrency(val) {
+            const num = Number(val);
+            if (!isFinite(num)) return '—';
+            return '$' + num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast-box');
+            toast.textContent = message;
+            toast.classList.remove('bg-slate-900', 'bg-rose-700');
+            toast.classList.add(isError ? 'bg-rose-700' : 'bg-slate-900', 'visible');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('visible');
+            }, 3000);
+        }
+
+        function setDirty(dirty) {
+            isDirty = dirty;
+            const badge = document.getElementById('unsaved-badge');
+            if (badge) badge.classList.toggle('hidden', !dirty);
+        }
+
+        function showIntegrityBanner(warnings) {
+            const banner = document.getElementById('integrity-banner');
+            const text = document.getElementById('integrity-banner-text');
+            if (!warnings || warnings.length === 0) {
+                banner.classList.add('hidden');
+                return;
+            }
+            text.textContent = 'Schedule Notice: ' + warnings.join(' | ');
+            banner.classList.remove('hidden');
+        }
+
+        /* ==========================================================================
+           INITIALIZATION & EVENT WIRING
+           ========================================================================== */
+        function init() {
+            asOfInput = document.getElementById('as-of-date');
+            asOfInput.value = getTodayLocalStr();
+
+            asOfInput.addEventListener('change', () => {
+                if (!projectData) return;
+                persistToLocalStorage();
+                triggerUpdate();
+            });
+
+            document.getElementById('file-input').addEventListener('change', handleFileUpload);
+            document.getElementById('update-text').addEventListener('input', updateCharCount);
+            document.getElementById('pc-targets-editor').addEventListener('input', checkProjClosure);
+            document.getElementById('pc-targets-editor').addEventListener('change', checkProjClosure);
+            document.getElementById('pc-risks-editor').addEventListener('input', checkProjClosure);
+            document.getElementById('pc-risks-editor').addEventListener('change', checkProjClosure);
+
+            // Drag & Drop on Empty State
+            const dropZone = document.getElementById('drop-zone');
+            if (dropZone) {
+                ['dragenter', 'dragover'].forEach(evt => {
+                    dropZone.addEventListener(evt, e => {
+                        e.preventDefault();
+                        dropZone.classList.add('border-teal-500', 'bg-teal-50/40');
+                    });
+                });
+                ['dragleave', 'drop'].forEach(evt => {
+                    dropZone.addEventListener(evt, e => {
+                        e.preventDefault();
+                        dropZone.classList.remove('border-teal-500', 'bg-teal-50/40');
+                    });
+                });
+                dropZone.addEventListener('drop', e => {
+                    const file = e.dataTransfer?.files?.[0];
+                    if (file) requestLoadFile(file);
+                });
+            }
+
+            // Progress Table Filter Controls
+            const rerenderTable = () => {
+                if (!projectData) return;
+                renderProgressTable(diffDays(projectData.startDate, asOfInput.value));
+            };
+            document.getElementById('task-search').addEventListener('input', rerenderTable);
+            document.getElementById('status-filter').addEventListener('change', rerenderTable);
+            document.getElementById('hide-completed').addEventListener('change', rerenderTable);
+
+            // Delegated Listeners for Progress Table (Sliders, Milestone Checkboxes, Log Buttons)
+            const tbody = document.getElementById('progress-table-body');
+            tbody.addEventListener('input', e => {
+                if (e.target.matches('input[type="range"][data-task-id]')) {
+                    const id = e.target.dataset.taskId;
+                    const label = document.querySelector(`[data-progress-label="${CSS.escape(id)}"]`);
+                    if (label) label.textContent = `${e.target.value}%`;
+                }
+            });
+            tbody.addEventListener('change', e => {
+                if (e.target.matches('input[type="range"][data-task-id]')) {
+                    handleProgressChange(e.target.dataset.taskId, parseInt(e.target.value, 10));
+                } else if (e.target.matches('input[type="checkbox"][data-milestone-id]')) {
+                    const id = e.target.dataset.milestoneId;
+                    handleProgressChange(id, e.target.checked ? 100 : 0);
+                }
+            });
+            tbody.addEventListener('click', e => {
+                const btn = e.target.closest('button[data-action="open-log"]');
+                if (btn) {
+                    const id = btn.dataset.taskId;
+                    const task = taskMap.get(id);
+                    if (task) openUpdateModal(id, task.progress, false);
+                }
+            });
+
+            // Throttled Gantt Zoom & Forecast Toggle
+            document.getElementById('gantt-zoom').addEventListener('input', e => {
+                unitWidth = parseInt(e.target.value, 10) || 36;
+                if (activeTab === 'gantt' && projectData) {
+                    if (ganttRafId) cancelAnimationFrame(ganttRafId);
+                    ganttRafId = requestAnimationFrame(() => {
+                        renderGantt(diffDays(projectData.startDate, asOfInput.value));
+                        ganttRafId = null;
+                    });
+                }
+            });
+            document.getElementById('toggle-forecast-bars').addEventListener('change', () => {
+                if (activeTab === 'gantt' && projectData) {
+                    renderGantt(diffDays(projectData.startDate, asOfInput.value));
+                }
+            });
+
+            // Delegated Click on Gantt Bars / Task Names to Open Log Modal
+            const handleGanttClick = e => {
+                const target = e.target.closest('[data-gantt-task-id]');
+                if (!target) return;
+                const task = taskMap.get(target.dataset.ganttTaskId);
+                if (task) openUpdateModal(task.id, task.progress, false);
+            };
+            document.getElementById('gantt-body').addEventListener('click', handleGanttClick);
+            document.getElementById('gantt-task-list').addEventListener('click', handleGanttClick);
+
+            // Modal Backdrop Click & Escape Key Dismissal
+            document.getElementById('update-modal').addEventListener('click', e => {
+                if (e.target === e.currentTarget) cancelUpdate();
+            });
+            document.getElementById('project-closure-modal').addEventListener('click', e => {
+                if (e.target === e.currentTarget) cancelProjectClosure();
+            });
+            document.getElementById('unsaved-guard-modal').addEventListener('click', e => {
+                if (e.target === e.currentTarget) guardCancel();
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') {
+                    if (!document.getElementById('unsaved-guard-modal').classList.contains('hidden')) guardCancel();
+                    else if (!document.getElementById('update-modal').classList.contains('hidden')) cancelUpdate();
+                    else if (!document.getElementById('project-closure-modal').classList.contains('hidden')) cancelProjectClosure();
+                }
+            });
+
+            window.addEventListener('afterprint', () => {
+                document.body.classList.remove('print-report-mode');
+            });
+
+            // Unsaved-Work Guard
+            window.addEventListener('beforeunload', e => {
+                if (isDirty) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+
+            restoreFromLocalStorage();
+        }
+
+        /* ==========================================================================
+           DATA LOADING, VALIDATION & PERSISTENCE
+           ========================================================================== */
+        function handleFileUpload(event) {
+            const file = event.target.files?.[0];
+            if (file) requestLoadFile(file);
+            event.target.value = '';
+        }
+
+        function loadJsonFile(file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const text=String(e.target.result || '').replace(/^\uFEFF/, '');
+                    const parsed=/\.csv$/i.test(file.name)||file.type==='text/csv' ? csvToProject(text) : JSON.parse(text);
+                    loadProjectData(parsed, false);
+                    if (parsed.__csvAsOf && isValidISODate(parsed.__csvAsOf)) {
+                        asOfInput.value = parsed.__csvAsOf;
+                        delete projectData.__csvAsOf;
+                    }
+                    triggerUpdate();
+                    persistToLocalStorage();
+                    showToast('Project loaded successfully.');
+                } catch (err) {
+                    showToast('Cannot load project file: ' + (err.message || 'Parse error'), true);
+                }
+            };
+            reader.onerror = () => showToast('Failed to read file.', true);
+            reader.readAsText(file);
+        }
+
+        function loadProjectData(raw, markDirty = false) {
+            if (!raw || typeof raw !== 'object' || !Array.isArray(raw.tasks)) {
+                throw new Error('Missing "tasks" array in project JSON.');
+            }
+
+            const data = JSON.parse(JSON.stringify(raw));
+            const warnings = [];
+            const seenIds = new Set();
+
+            if (!isValidISODate(data.startDate)) throw new Error('Invalid project startDate: expected YYYY-MM-DD.');
+
+            // Normalize and validate every task
+            data.tasks = data.tasks.filter(t => t && typeof t === 'object').map((t, idx) => {
+                const id = t.id !== undefined && t.id !== null && String(t.id).trim() !== ''
+                    ? String(t.id).trim()
+                    : `T${idx + 1}`;
+                if (seenIds.has(id)) {
+                    throw new Error(`Duplicate task ID "${id}" detected.`);
+                }
+                seenIds.add(id);
+                t.id = id;
+                t.name = typeof t.name === 'string' && t.name.trim() ? t.name.trim() : `Task ${id}`;
+
+                const parsedDur = Number(t.dur);
+                if (!Number.isFinite(parsedDur) || parsedDur < 0 || parsedDur > 100000) throw new Error(`Invalid duration for task ${id}.`);
+                t.dur = parsedDur;
+
+                if (!Array.isArray(t.preds)) t.preds = [];
+                t.preds = t.preds
+                    .filter(p => p && p.id !== undefined && p.id !== null)
+                    .map(p => ({
+                        id: String(p.id).trim(),
+                        type: ['FS', 'SS', 'FF', 'SF'].includes(String(p.type).toUpperCase())
+                            ? String(p.type).toUpperCase()
+                            : 'FS',
+                        lag: isFinite(Number(p.lag)) ? Number(p.lag) : 0
+                    }));
+
+                // Inject tracking fields if absent
+                if (typeof t.progress !== 'number' || !isFinite(t.progress)) t.progress = 0;
+                t.progress = Math.max(0, Math.min(100, Math.round(t.progress)));
+                if (typeof t.closureText !== 'string') t.closureText = '';
+                if (t.actualFinishDate && isValidISODate(t.actualFinishDate)) {
+                    t.actualFinishDay = Math.max(0, diffDays(data.startDate, t.actualFinishDate));
+                }
+                return t;
+            });
+
+            if (!data.tasks.length) throw new Error('No tasks in project.');
+            const byId = new Map(data.tasks.map(t => [t.id, t]));
+            for (const t of data.tasks) for (const p of t.preds)
+                if (!byId.has(p.id)) throw new Error(`Missing predecessor ${p.id} for task ${t.id}.`);
+            // Detect cycles before loading or modifying active project.
+            const visiting=new Set(),visited=new Set();
+            function visit(id) {
+                if (visiting.has(id)) throw new Error(`Circular dependency near task ${id}.`);
+                if (visited.has(id)) return;
+                visiting.add(id);
+                for (const p of byId.get(id).preds) visit(p.id);
+                visiting.delete(id); visited.add(id);
+            }
+            for (const t of data.tasks) visit(t.id);
+            if (!data.projectClosure || typeof data.projectClosure !== 'object') {
+                data.projectClosure = { targets: '', risks: '', targetUpdates: [], riskUpdates: [] };
+            }
+            syncInheritedTargetsAndRisks(data);
+
+            projectData = data;
+            taskMap = new Map(projectData.tasks.map(t => [t.id, t]));
+
+            // Update Header UI
+            document.getElementById('header-title').textContent = projectData.name || 'Untitled Project';
+            const verEl = document.getElementById('header-version');
+            if (projectData.version) {
+                verEl.textContent = `v${projectData.version}`;
+                verEl.classList.remove('hidden');
+            } else {
+                verEl.classList.add('hidden');
+            }
+
+            const subParts = [`Start: ${projectData.startDate}`];
+            if (projectData.targetDate) subParts.push(`Target: ${projectData.targetDate}`);
+            if (projectData.manager) subParts.push(`PM: ${projectData.manager}`);
+            document.getElementById('header-subtitle').textContent = subParts.join(' • ');
+
+            // Reveal workspace & enable buttons
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('app-workspace').classList.remove('hidden');
+            document.getElementById('btn-save').disabled = false;
+            document.getElementById('btn-save-csv').disabled = false;
+            document.getElementById('btn-preview').disabled = false;
+            document.getElementById('btn-export').disabled = false;
+
+            const cycleWarnings = calculateBaseline();
+            const caps=new Map((Array.isArray(projectData.resources)?projectData.resources:[]).map(r=>[String(r.id),Number(r.max)]));
+            for (const t of projectData.tasks) for (const r of (Array.isArray(t.resources)?t.resources:[])) {
+                const cap=caps.get(String(r.id));
+                if (Number.isFinite(cap) && Number(r.units)>cap) warnings.push(`Task ${t.id}: ${r.id} requires ${r.units}, available ${cap}.`);
+            }
+            showIntegrityBanner([...warnings, ...cycleWarnings]);
+
+            setDirty(markDirty);
+            sortState = { key: 'id', asc: true };
+            updateSortIndicators();
+            triggerUpdate();
+        }
+
+        function persistToLocalStorage() {
+            if (!projectData) return;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    projectData,
+                    asOfDate: asOfInput.value,
+                    isDirty
+                }));
+            } catch (err) {
+                // Ignore quota/privacy storage errors silently
+            }
+        }
+
+        function restoreFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (saved && saved.projectData && Array.isArray(saved.projectData.tasks)) {
+                    if (saved.asOfDate && !isNaN(parseDateToUtcMs(saved.asOfDate))) {
+                        asOfInput.value = saved.asOfDate;
+                    }
+                    loadProjectData(saved.projectData, Boolean(saved.isDirty));
+                }
+            } catch (err) {
+                localStorage.removeItem(STORAGE_KEY);
+            }
+        }
+
+        /* ==========================================================================
+           VIGILANT SAVE & DISCARD GUARD
+           ========================================================================== */
+        function requestCloseProject() {
+            if (!projectData) return;
+            openUnsavedGuard({ type: 'close' });
+        }
+
+        function requestLoadProject() {
+            if (projectData && isDirty) {
+                openUnsavedGuard({ type: 'load-picker' });
+                return;
+            }
+            document.getElementById('file-input').click();
+        }
+
+        function requestLoadFile(file) {
+            if (projectData && isDirty) {
+                openUnsavedGuard({ type: 'load-file', file });
+                return;
+            }
+            loadJsonFile(file);
+        }
+
+        function openUnsavedGuard(action) {
+            pendingGuardAction = action;
+            const projLabel = projectData?.name ? `"${projectData.name}"` : 'the current project';
+            const iconWrap = document.getElementById('guard-icon-wrap');
+            const titleEl = document.getElementById('guard-title');
+            const msgEl = document.getElementById('guard-message');
+            const discardBtn = document.getElementById('guard-discard-btn');
+            const saveBtn = document.getElementById('guard-save-btn');
+
+            if (action.type === 'close') {
+                if (isDirty) {
+                    iconWrap.className = 'w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center flex-shrink-0';
+                    titleEl.textContent = 'Unsaved Progress Will Be Lost';
+                    msgEl.textContent = `You have unsaved changes in ${projLabel}. Closing clears this workspace and removes the local browser backup. Would you like to save your progress JSON before closing?`;
+                    discardBtn.textContent = 'Discard & Close';
+                    saveBtn.textContent = 'Save Progress & Close';
+                } else {
+                    iconWrap.className = 'w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0';
+                    titleEl.textContent = 'Close Project Workspace?';
+                    msgEl.textContent = `Closing ${projLabel} will remove it from this browser session and clear the local backup. Confirm you have saved your JSON file, or save a fresh copy now.`;
+                    discardBtn.textContent = 'Close Project';
+                    saveBtn.textContent = 'Save JSON & Close';
+                }
+            } else {
+                const fileHint = action.type === 'load-file' && action.file?.name ? ` (${action.file.name})` : '';
+                iconWrap.className = 'w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center flex-shrink-0';
+                titleEl.textContent = 'Save Progress Before Loading?';
+                msgEl.textContent = `Loading another project file${fileHint} will replace ${projLabel} and discard any unsaved edits. Save your current progress first?`;
+                discardBtn.textContent = 'Discard & Load';
+                saveBtn.textContent = 'Save Progress & Load';
+            }
+
+            document.getElementById('unsaved-guard-modal').classList.remove('hidden');
+        }
+
+        function guardCancel() {
+            pendingGuardAction = null;
+            document.getElementById('unsaved-guard-modal').classList.add('hidden');
+        }
+
+        function executeGuardAction(action) {
+            if (!action) return;
+            if (action.type === 'close') {
+                clearSession();
+            } else if (action.type === 'load-picker') {
+                document.getElementById('file-input').click();
+            } else if (action.type === 'load-file' && action.file) {
+                loadJsonFile(action.file);
+            }
+        }
+
+        function guardSaveAndProceed() {
+            const action = pendingGuardAction;
+            if (!saveProgress()) return;
+            pendingGuardAction = null;
+            document.getElementById('unsaved-guard-modal').classList.add('hidden');
+            executeGuardAction(action);
+        }
+
+        function guardDiscardAndProceed() {
+            const action = pendingGuardAction;
+            pendingGuardAction = null;
+            document.getElementById('unsaved-guard-modal').classList.add('hidden');
+            executeGuardAction(action);
+        }
+
+        function clearSession() {
+            localStorage.removeItem(STORAGE_KEY);
+            projectData = null;
+            baselineTasks = [];
+            taskMap.clear();
+            baselineMap.clear();
+            forecastMap.clear();
+            setDirty(false);
+
+            document.getElementById('header-title').textContent = 'thed tracker';
+            document.getElementById('header-version').classList.add('hidden');
+            document.getElementById('header-subtitle').textContent = 'Load a project JSON or saved CSV to begin tracking.';
+            document.getElementById('btn-save').disabled = true;
+            document.getElementById('btn-save-csv').disabled = true;
+            document.getElementById('btn-preview').disabled = true;
+            document.getElementById('btn-export').disabled = true;
+            document.getElementById('integrity-banner').classList.add('hidden');
+            document.getElementById('app-workspace').classList.add('hidden');
+            document.getElementById('empty-state').classList.remove('hidden');
+            document.getElementById('report-preview-container').innerHTML = '';
+            switchTab('dashboard');
+            showToast('Project closed.');
+        }
+
+        function saveProgress() {
+            if (!projectData) { showToast('Load a project first.', true); return false; }
+
+            try {
+                const safeName = (projectData.name || 'project').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                const blob = new Blob([JSON.stringify(projectData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${safeName}_progress.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                setDirty(false);
+                persistToLocalStorage();
+                showToast('Progress saved to JSON.');
+                return true;
+            } catch (err) {
+                showToast('Failed to save progress JSON.', true);
+                return false;
+            }
+        }
+
+        /* ========================================================================
+           CSV export and reload: a readable task table plus full project metadata.
+           The snapshot preserves targets, risks, resources, version and closure data.
+           On reload, the visible task columns override that snapshot so edits to
+           progress and closure notes in spreadsheet software are respected.
+           Older v0.5 task-only CSV exports are also supported.
+           ======================================================================== */
+        function csvQuote(value) {
+            let text=String(value===undefined || value===null?'':value);
+            if (/^\s*[=+@]/.test(text)) text="'"+text;
+            return '"'+text.replace(/"/g,'""')+'"';
+        }
+        function downloadProjectBlob(blob,name) {
+            const url=URL.createObjectURL(blob), link=document.createElement('a');
+            link.href=url; link.download=name; document.body.appendChild(link);
+            link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),3000);
+        }
+        function saveCsv() {
+            if (!projectData) { showToast('Load a project first.',true); return false; }
+            const cols=['projectJSON','project','version','startDate','targetDate','asOfDate','id','task','durationDays','progressPercent','status','baselineStart','baselineFinish','forecastStart','forecastFinish','actualFinishDate','closureNote','cost','predecessors'];
+            const lines=[cols.map(csvQuote).join(',')];
+            const offset=diffDays(projectData.startDate,asOfInput.value);
+            for (let i=0;i<baselineTasks.length;i++) {
+                const t=baselineTasks[i], raw=taskMap.get(t.id), f=forecastMap.get(t.id);
+                const row=[i===0?JSON.stringify(projectData):'',projectData.name||'',projectData.version||'',projectData.startDate||'',projectData.targetDate||'',asOfInput.value,
+                    t.id,t.name,t.dur,t.progress,getStatus(t,offset).label,
+                    addDaysToDateStr(projectData.startDate,t.ES),addDaysToDateStr(projectData.startDate,t.EF),
+                    f?addDaysToDateStr(projectData.startDate,f.exES):'',f?addDaysToDateStr(projectData.startDate,f.exEF):'',
+                    raw.actualFinishDate||'',raw.closureText||'',raw.cost??'',JSON.stringify(raw.preds||[])];
+                lines.push(row.map(csvQuote).join(','));
+            }
+            try {
+                const stem=(projectData.name||'project').toLowerCase().replace(/[^a-z0-9]+/g,'_');
+                downloadProjectBlob(new Blob(['\ufeff',lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),stem+'_progress.csv');
+                setDirty(false); persistToLocalStorage();
+                showToast('CSV saved. This CSV can also be reloaded.'); return true;
+            } catch (err) { showToast('Unable to save CSV: '+err.message,true); return false; }
+        }
+        function parseCsvRows(text) {
+            const rows=[];let row=[],field='',quoted=false;
+            for(let i=0;i<text.length;i++) {
+                const c=text[i];
+                if(quoted) {
+                    if(c==='"' && text[i+1]==='"') {field+='"';i++;}
+                    else if(c==='"') quoted=false;
+                    else field+=c;
+                } else if(c==='"' && field==='') quoted=true;
+                else if(c===',') { row.push(field);field=''; }
+                else if(c==='\n' || c==='\r') {
+                    if(c==='\r' && text[i+1]==='\n')i++;
+                    row.push(field);if(row.some(v=>v!==''))rows.push(row);
+                    row=[];field='';
+                } else field+=c;
+            }
+            if(quoted) throw new Error('CSV contains an unclosed quoted field.');
+            if(field!==''||row.length) {row.push(field);rows.push(row);}
+            return rows;
+        }
+        function csvToProject(text) {
+            const rows=parseCsvRows(text);
+            if(rows.length<2) throw new Error('CSV has no task records.');
+            const headers=rows[0].map(v=>v.trim());
+            const keys=['id','task','durationDays','progressPercent'];
+            if(!keys.every(k=>headers.includes(k))) throw new Error('Unrecognised CSV headings. Load a tracker progress CSV.');
+            const record=row=>Object.fromEntries(headers.map((key,i)=>[key,row[i]||'']));
+            const records=rows.slice(1).filter(r=>r.some(Boolean)).map(record);
+            let data;
+            const snapshot=records.find(r=>r.projectJSON)?.projectJSON;
+            if(snapshot) {
+                try {data=JSON.parse(snapshot);}catch(e){throw new Error('Full project snapshot in CSV is invalid.');}
+                if(!Array.isArray(data.tasks))throw new Error('CSV project snapshot has no tasks.');
+                if(records.length!==data.tasks.length)throw new Error('CSV task count differs from saved project.');
+            } else {
+                // Compatibility for CSVs previously exported by v0.5 (they had no embedded project snapshot).
+                const first=records[0];
+                data={name:first.project||'Imported CSV project',version:first.version||'',startDate:first.startDate,
+                    targetDate:first.targetDate||'', tasks:[]};
+            }
+            const existing=new Map((data.tasks||[]).map(t=>[String(t.id),t]));
+            const seen=new Set();
+            const updated=[];
+            for(const r of records) {
+                const id=String(r.id).trim();
+                if(!id || seen.has(id)) throw new Error('Missing or duplicate task ID in CSV: '+id);
+                seen.add(id);
+                const t=existing.get(id)||{id};
+                t.name=r.task||t.name||('Task '+id);
+                const duration=Number(r.durationDays), progress=Number(r.progressPercent);
+                if(!Number.isFinite(duration)||duration<0 || !Number.isFinite(progress)||progress<0||progress>100)
+                    throw new Error('Invalid duration or progress for task '+id);
+                t.dur=duration;t.progress=Math.round(progress);
+                t.closureText=r.closureNote||'';
+                if(r.cost!=='' && r.cost!==undefined && Number.isFinite(Number(r.cost)))t.cost=Number(r.cost);
+                if(r.predecessors) {
+                    try {t.preds=JSON.parse(r.predecessors);}catch(e){throw new Error('Invalid predecessor JSON for '+id);}
+                } else t.preds=t.preds||[];
+                if(r.actualFinishDate) {
+                    if(!isValidISODate(r.actualFinishDate))throw new Error('Invalid finish date for '+id);
+                    if(t.progress!==100) throw new Error('Closure date requires 100% progress for task '+id);
+                    t.actualFinishDate=r.actualFinishDate;
+                    t.actualFinishDay=Math.max(0,diffDays(data.startDate,r.actualFinishDate));
+                } else if(t.progress!==100) {delete t.actualFinishDate;delete t.actualFinishDay;}
+                else {delete t.actualFinishDate;delete t.actualFinishDay;}
+                updated.push(t);
+            }
+            data.tasks=updated;
+            if(records[0].asOfDate) data.__csvAsOf=records[0].asOfDate;
+            return data;
+        }
+
+        /* ==========================================================================
+           CPM BASELINE & FORECAST SCHEDULING ENGINE
+           ========================================================================== */
+        function calculateBaseline() {
+            baselineTasks = projectData.tasks.map(t => ({
+                ...t,
+                preds: t.preds.map(p => ({ ...p })),
+                ES: 0,
+                EF: t.dur
+            }));
+            baselineMap = new Map(baselineTasks.map(t => [t.id, t]));
+
+            const n = baselineTasks.length;
+            let changed = true;
+            let iters = 0;
+
+            while (changed && iters <= n) {
+                changed = false;
+                iters++;
+                for (const t of baselineTasks) {
+                    let maxES = 0;
+                    for (const p of t.preds) {
+                        const pred = baselineMap.get(p.id);
+                        if (!pred) continue;
+                        const lag = p.lag || 0;
+                        let candES = 0;
+                        if (p.type === 'FS') candES = pred.EF + lag;
+                        else if (p.type === 'SS') candES = pred.ES + lag;
+                        else if (p.type === 'FF') candES = pred.EF + lag - t.dur;
+                        else if (p.type === 'SF') candES = pred.ES + lag - t.dur;
+                        if (candES > maxES) maxES = candES;
+                    }
+                    if (maxES !== t.ES) {
+                        t.ES = maxES;
+                        t.EF = t.ES + t.dur;
+                        changed = true;
+                    }
+                }
+            }
+
+            projectDuration = baselineTasks.reduce((max, t) => Math.max(max, t.EF), 0);
+            const warnings = [];
+            if (changed) {
+                warnings.push('Circular dependency detected in task network; schedule dates may be approximate.');
+            }
+            return warnings;
+        }
+
+        function calculateForecast(asOfDayOffset) {
+            const safeAsOf = Math.max(0, asOfDayOffset);
+            forecastMap = new Map();
+
+            for (const bt of baselineTasks) {
+                const remDur = bt.dur * (1 - bt.progress / 100);
+                let initES = bt.ES;
+                let initEF = bt.EF;
+
+                if (bt.progress === 100) {
+                    initEF = bt.actualFinishDay !== undefined ? bt.actualFinishDay : bt.EF;
+                    initES = bt.actualStartDay !== undefined ? bt.actualStartDay : Math.max(0, initEF - bt.dur);
+                } else if (bt.progress > 0) {
+                    initES = bt.actualStartDay !== undefined ? bt.actualStartDay : Math.min(bt.ES, safeAsOf);
+                    initEF = Math.max(initES, safeAsOf) + remDur;
+                } else {
+                    initES = Math.max(bt.ES, safeAsOf);
+                    initEF = initES + bt.dur;
+                }
+
+                forecastMap.set(bt.id, {
+                    id: bt.id,
+                    dur: bt.dur,
+                    remDur,
+                    progress: bt.progress,
+                    preds: bt.preds,
+                    exES: initES,
+                    exEF: initEF
+                });
+            }
+
+            const list = Array.from(forecastMap.values());
+            const n = list.length;
+            let changed = true;
+            let iters = 0;
+
+            while (changed && iters <= n) {
+                changed = false;
+                iters++;
+                for (const t of list) {
+                    if (t.progress === 100) continue; // Completed tasks stay anchored to actual dates
+
+                    let depStart = 0;
+                    let depFinish = 0;
+
+                    for (const p of t.preds) {
+                        const pred = forecastMap.get(p.id);
+                        if (!pred) continue;
+                        const lag = p.lag || 0;
+                        if (p.type === 'FS') depStart = Math.max(depStart, pred.exEF + lag);
+                        else if (p.type === 'SS') depStart = Math.max(depStart, pred.exES + lag);
+                        else if (p.type === 'FF') depFinish = Math.max(depFinish, pred.exEF + lag);
+                        else if (p.type === 'SF') depFinish = Math.max(depFinish, pred.exES + lag);
+                    }
+
+                    let newES, newEF;
+                    if (t.progress > 0) {
+                        // In-progress task: keep original start, push remaining work from max(asOf, depStart)
+                        newES = t.exES;
+                        const resumeDay = Math.max(safeAsOf, depStart, newES);
+                        newEF = Math.max(resumeDay + t.remDur, depFinish);
+                    } else {
+                        // Not started: cannot start before asOf or dependency constraint
+                        newES = Math.max(safeAsOf, depStart, depFinish - t.dur);
+                        newEF = Math.max(newES + t.dur, depFinish);
+                    }
+
+                    if (Math.abs(newES - t.exES) > 1e-6 || Math.abs(newEF - t.exEF) > 1e-6) {
+                        t.exES = newES;
+                        t.exEF = newEF;
+                        changed = true;
+                    }
+                }
+            }
+
+            forecastDuration = list.reduce((max, t) => Math.max(max, t.exEF), 0);
+        }
+
+        function getStatus(task, offset) {
+            if (task.progress===100) {
+                const finish=Number.isFinite(task.actualFinishDay)?task.actualFinishDay:task.EF;
+                return finish>task.EF+1e-6 ? {key:'completed_late',label:'Completed with delay',colorClass:'bg-amber-100 text-amber-900'}
+                    : {key:'completed',label:'Completed in time',colorClass:'bg-emerald-100 text-emerald-800'};
+            }
+            if (task.progress>0) {
+                let late=offset>task.EF;
+                if(task.dur>0 && offset>=task.ES && offset<=task.EF)
+                    late=task.progress+1e-6<100*(offset-task.ES)/task.dur;
+                return late ? {key:'late',label:'Progressing (late)',colorClass:'bg-rose-100 text-rose-800'}
+                  : {key:'active',label:'Progressing (in time)',colorClass:'bg-teal-100 text-teal-800'};
+            }
+            return offset>task.ES ? {key:'late_start',label:'Not started (late)',colorClass:'bg-orange-100 text-orange-800'}
+                : {key:'pending',label:'Not started',colorClass:'bg-slate-100 text-slate-700'};
+        }
+        function getDependencyLock(task) {
+            for (const p of task.preds) {
+                const pTask = taskMap.get(p.id);
+                if (!pTask) continue;
+                if (p.type === 'FS' && pTask.progress < 100 && task.progress === 0) {
+                    return { locked: true, reason: `FS: [${p.id}] not complete` };
+                }
+                if (p.type === 'SS' && pTask.progress === 0 && task.progress === 0) {
+                    return { locked: true, reason: `SS: [${p.id}] not started` };
+                }
+                if (p.type === 'FF' && task.progress === 0 && pTask.progress === 0) {
+                    return { locked: false, reason: '' };
+                }
+            }
+            return { locked: false, reason: '' };
+        }
+
+        function triggerUpdate() {
+            if (!projectData) return;
+
+            // Sync tracking fields onto baselineTasks via O(1) Map lookup
+            for (const bt of baselineTasks) {
+                const act = taskMap.get(bt.id);
+                if (act) {
+                    bt.progress = act.progress;
+                    bt.closureText = act.closureText;
+                    bt.actualStartDay = act.actualStartDay;
+                    bt.actualFinishDay = act.actualFinishDay;
+                    bt.actualFinishDate = act.actualFinishDate;
+                }
+            }
+
+            const asOfDayOffset = diffDays(projectData.startDate, asOfInput.value);
+            calculateForecast(asOfDayOffset);
+            renderDashboard(asOfDayOffset);
+            renderProgressTable(asOfDayOffset);
+            if (activeTab === 'gantt') renderGantt(asOfDayOffset);
+            if (activeTab === 'report') renderReportPreview(asOfDayOffset);
+        }
+
+        /* ==========================================================================
+           INHERITED TARGETS/RISKS SYNC
+           ========================================================================== */
+        function syncInheritedTargetsAndRisks(data) {
+            if (!data.projectClosure) data.projectClosure = {};
+            if (!Array.isArray(data.projectClosure.targetUpdates)) data.projectClosure.targetUpdates = [];
+            if (!Array.isArray(data.projectClosure.riskUpdates)) data.projectClosure.riskUpdates = [];
+
+            if (Array.isArray(data.targets)) {
+                data.projectClosure.targetUpdates = data.targets.map((t, idx) => {
+                    const prev = data.projectClosure.targetUpdates[idx] || {};
+                    return {
+                        definition: t.definition || '',
+                        metric: t.metric || '',
+                        level: t.level !== undefined ? String(t.level) : '',
+                        actualLevel: prev.actualLevel || '',
+                        status: prev.status || '',
+                        note: prev.note || ''
+                    };
+                });
+            }
+
+            if (Array.isArray(data.risks)) {
+                data.projectClosure.riskUpdates = data.risks.map((r, idx) => {
+                    const prev = data.projectClosure.riskUpdates[idx] || {};
+                    return {
+                        risk: r.risk || '',
+                        mitigation: r.mitigation || '',
+                        outcome: prev.outcome || '',
+                        note: prev.note || ''
+                    };
+                });
+            }
+        }
+
+        function isProjectClosureComplete() {
+            if (!projectData || !projectData.projectClosure) return false;
+            const pc = projectData.projectClosure;
+
+            let targetsOk = true;
+            if (Array.isArray(projectData.targets) && projectData.targets.length > 0) {
+                targetsOk = Array.isArray(pc.targetUpdates) &&
+                    pc.targetUpdates.length === projectData.targets.length &&
+                    pc.targetUpdates.every(u => u.status && u.actualLevel.trim().length > 0 && u.note.trim().length > 0);
+            } else if (typeof projectData.targets === 'string' && projectData.targets.trim().length > 0) {
+                targetsOk = (pc.targets || '').trim().length >= MIN_TASK_CLOSURE_CHARS;
+            }
+
+            let risksOk = true;
+            if (Array.isArray(projectData.risks) && projectData.risks.length > 0) {
+                risksOk = Array.isArray(pc.riskUpdates) &&
+                    pc.riskUpdates.length === projectData.risks.length &&
+                    pc.riskUpdates.every(u => u.outcome && u.note.trim().length > 0);
+            } else if (typeof projectData.risks === 'string' && projectData.risks.trim().length > 0) {
+                risksOk = (pc.risks || '').trim().length >= MIN_TASK_CLOSURE_CHARS;
+            }
+
+            return targetsOk && risksOk;
+        }
+
+        /* ==========================================================================
+           STRUCTURED TARGETS & RISKS RENDERING HELPERS
+           ========================================================================== */
+        function renderTargetsHtml(targets) {
+            if (!targets || (Array.isArray(targets) && targets.length === 0)) {
+                return '<p class="text-slate-400 italic text-xs">No targets defined in project file.</p>';
+            }
+            if (typeof targets === 'string') {
+                return `<div class="whitespace-pre-wrap font-mono text-xs">${escapeHtml(targets)}</div>`;
+            }
+            if (Array.isArray(targets)) {
+                const updates = projectData?.projectClosure?.targetUpdates || [];
+                const rows = targets.map((t, i) => {
+                    const u = updates[i] || {};
+                    const statusBadge = u.status
+                        ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(u.status)}</span>`
+                        : '<span class="text-[10px] text-slate-400 italic">Pending</span>';
+                    const actualVal = u.actualLevel ? `<span class="font-mono font-semibold text-teal-700">${escapeHtml(u.actualLevel)}</span>` : '<span class="text-slate-400">—</span>';
+                    return `
+                        <tr class="border-t border-slate-100">
+                            <td class="py-1.5 pr-3 font-medium text-slate-800">${escapeHtml(t.definition)}</td>
+                            <td class="py-1.5 px-2 text-slate-600">${escapeHtml(t.metric)}</td>
+                            <td class="py-1.5 px-2 font-mono font-bold text-indigo-700 text-right">${escapeHtml(t.level)}</td>
+                            <td class="py-1.5 px-2 text-right">${actualVal}</td>
+                            <td class="py-1.5 pl-2 text-right">${statusBadge}</td>
+                        </tr>
+                    `;
+                }).join('');
+                return `
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="text-left text-slate-500 uppercase">
+                                <th class="pb-1.5 pr-3">Definition</th>
+                                <th class="pb-1.5 px-2">Metric</th>
+                                <th class="pb-1.5 px-2 text-right">Target</th>
+                                <th class="pb-1.5 px-2 text-right">Actual</th>
+                                <th class="pb-1.5 pl-2 text-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                `;
+            }
+            return '';
+        }
+
+        function renderRisksHtml(risks) {
+            if (!risks || (Array.isArray(risks) && risks.length === 0)) {
+                return '<p class="text-slate-400 italic text-xs">No risks defined in project file.</p>';
+            }
+            if (typeof risks === 'string') {
+                return `<div class="whitespace-pre-wrap font-mono text-xs">${escapeHtml(risks)}</div>`;
+            }
+            if (Array.isArray(risks)) {
+                const updates = projectData?.projectClosure?.riskUpdates || [];
+                const rows = risks.map((r, i) => {
+                    const u = updates[i] || {};
+                    const outcomeBadge = u.outcome
+                        ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">${escapeHtml(u.outcome)}</span>`
+                        : '<span class="text-[10px] text-slate-400 italic">Pending</span>';
+                    return `
+                        <tr class="border-t border-slate-100">
+                            <td class="py-1.5 pr-3 font-medium text-rose-800">${escapeHtml(r.risk)}</td>
+                            <td class="py-1.5 px-2 text-slate-700">${escapeHtml(r.mitigation)}</td>
+                            <td class="py-1.5 pl-2 text-right whitespace-nowrap">${outcomeBadge}</td>
+                        </tr>
+                    `;
+                }).join('');
+                return `
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="text-left text-slate-500 uppercase">
+                                <th class="pb-1.5 pr-3">Risk</th>
+                                <th class="pb-1.5 px-2">Planned Mitigation</th>
+                                <th class="pb-1.5 pl-2 text-right">Outcome</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                `;
+            }
+            return '';
+        }
+
+        /* ==========================================================================
+           TAB NAVIGATION & SORTING
+           ========================================================================== */
+        function switchTab(tabId) {
+            activeTab = tabId;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabId);
+            });
+            ['dashboard', 'progress', 'gantt', 'report'].forEach(id => {
+                document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tabId);
+            });
+            if (projectData) {
+                const offset = diffDays(projectData.startDate, asOfInput.value);
+                if (tabId === 'gantt') renderGantt(offset);
+                if (tabId === 'report') renderReportPreview(offset);
+            }
+        }
+
+        function sortTasks(key) {
+            if (!projectData) return;
+            if (sortState.key === key) {
+                sortState.asc = !sortState.asc;
+            } else {
+                sortState.key = key;
+                sortState.asc = true;
+            }
+            const asOfDayOffset = diffDays(projectData.startDate, asOfInput.value);
+
+            baselineTasks.sort((a, b) => {
+                let cmp = 0;
+                if (key === 'id') {
+                    cmp = a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' });
+                } else if (key === 'name') {
+                    cmp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+                } else if (key === 'dur') {
+                    cmp = a.dur - b.dur;
+                } else if (key === 'progress') {
+                    cmp = a.progress - b.progress;
+                } else if (key === 'status') {
+                    cmp = getStatus(a, asOfDayOffset).label.localeCompare(getStatus(b, asOfDayOffset).label);
+                }
+                return sortState.asc ? cmp : -cmp;
+            });
+
+            updateSortIndicators();
+            renderProgressTable(asOfDayOffset);
+            if (activeTab === 'gantt') renderGantt(asOfDayOffset);
+        }
+
+        function updateSortIndicators() {
+            ['id', 'name', 'dur', 'progress', 'status'].forEach(k => {
+                const el = document.getElementById(`sort-ind-${k}`);
+                if (!el) return;
+                if (sortState.key === k) {
+                    el.textContent = sortState.asc ? '↑' : '↓';
+                    el.className = 'text-teal-600 font-bold';
+                } else {
+                    el.textContent = k === 'id' ? '↕' : '';
+                    el.className = 'text-slate-400';
+                }
+            });
+        }
+
+        /* ==========================================================================
+           DASHBOARD RENDERER
+           ========================================================================== */
+        function renderDashboard(asOfDayOffset) {
+            let totalDur = 0;
+            let earnedDur = 0;
+            let done = 0, active = 0, late = 0, pendingOk = 0, pendingLate = 0;
+
+            for (const t of baselineTasks) {
+                totalDur += t.dur;
+                earnedDur += t.dur * (t.progress / 100);
+                const stat = getStatus(t, asOfDayOffset);
+
+                if (t.progress===100) done++;
+                else if(t.progress>0) { active++; if(stat.key==='late') late++; }
+                else if(stat.key==='late_start') { pendingLate++; late++; }
+                else pendingOk++;
+            }
+
+            const pct = totalDur === 0
+                ? (baselineTasks.length ? (done / baselineTasks.length) * 100 : 0)
+                : (earnedDur / totalDur) * 100;
+
+            document.getElementById('dash-pct').textContent = `${pct.toFixed(1)}%`;
+            document.getElementById('dash-pct-bar').style.width = `${Math.min(100, pct)}%`;
+
+            const baseDurRounded = Math.ceil(projectDuration);
+            const forecastDurRounded = Math.ceil(forecastDuration);
+            const delay = Math.max(0, forecastDurRounded - baseDurRounded);
+
+            document.getElementById('dash-base-dur').textContent = `${baseDurRounded} D`;
+            document.getElementById('dash-base-finish').textContent = `Finish: ${addDaysToDateStr(projectData.startDate, baseDurRounded)}`;
+
+            document.getElementById('dash-forecast-dur').textContent = `${forecastDurRounded} D`;
+            document.getElementById('dash-forecast-finish').textContent = `Finish: ${addDaysToDateStr(projectData.startDate, forecastDurRounded)}`;
+
+            const delayEl = document.getElementById('dash-delay');
+            delayEl.textContent = delay > 0 ? `+${delay} D` : '0 D';
+            delayEl.className = `text-2xl sm:text-3xl font-mono font-bold ${delay > 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+
+            const targetVarEl = document.getElementById('dash-target-var');
+            if (projectData.targetDate && !isNaN(parseDateToUtcMs(projectData.targetDate))) {
+                const forecastDate = addDaysToDateStr(projectData.startDate, forecastDurRounded);
+                const vsTarget = diffDays(projectData.targetDate, forecastDate);
+                targetVarEl.textContent = vsTarget > 0
+                    ? `+${vsTarget} D past target`
+                    : `${Math.abs(vsTarget)} D buffer to target`;
+            } else {
+                targetVarEl.textContent = 'Target: —';
+            }
+
+            document.getElementById('stat-done').textContent = done;
+            document.getElementById('stat-active').textContent = active;
+            document.getElementById('stat-late').textContent = late;
+            document.getElementById('stat-pending-ok').textContent = pendingOk;
+            document.getElementById('stat-pending-late').textContent = pendingLate;
+
+            // Charter & Budget Metadata
+            document.getElementById('meta-manager').textContent = projectData.manager || '—';
+            document.getElementById('meta-sponsor').textContent = projectData.sponsor || '—';
+            const cleanTeam = Array.isArray(projectData.team)
+                ? projectData.team.map(m => String(m).trim()).filter(Boolean)
+                : [];
+            document.getElementById('meta-team').textContent = cleanTeam.length ? cleanTeam.join(', ') : '—';
+
+            const estCost = projectData.tasks.reduce((sum, t) => sum + (isFinite(Number(t.cost)) ? Number(t.cost) : 0), 0);
+            document.getElementById('meta-budget').textContent = projectData.targetBudget !== undefined ? formatCurrency(projectData.targetBudget) : '—';
+            const estEl = document.getElementById('meta-est-cost');
+            estEl.textContent = estCost > 0 ? formatCurrency(estCost) : '—';
+            estEl.className = `font-mono font-semibold ${
+                projectData.targetBudget && estCost > Number(projectData.targetBudget) ? 'text-rose-600' : 'text-slate-800'
+            }`;
+
+            document.getElementById('dash-targets-container').innerHTML = renderTargetsHtml(projectData.targets);
+            document.getElementById('dash-risks-container').innerHTML = renderRisksHtml(projectData.risks);
+
+            // Project Closure Notice Banner
+            const allComplete = baselineTasks.length > 0 && baselineTasks.every(t => t.progress === 100);
+            const pcDiv = document.getElementById('dashboard-project-closure');
+
+            if (allComplete) {
+                pcDiv.classList.remove('hidden');
+                const isClosed = isProjectClosureComplete();
+
+                if (isClosed) {
+                    pcDiv.innerHTML = `
+                        <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl text-emerald-800 font-semibold flex flex-wrap justify-between items-center gap-3 shadow-sm">
+                            <span>Project Formally Closed. Inherited targets &amp; risks have been updated.</span>
+                            <div class="flex gap-2">
+                                <button onclick="switchTab('report')" class="px-3.5 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition">Preview Final Report</button>
+                                <button onclick="openProjectClosureModal(false)" class="px-3.5 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition">Review Assessment</button>
+                            </div>
+                        </div>`;
+                } else {
+                    pcDiv.innerHTML = `
+                        <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-xl text-indigo-900 font-semibold flex flex-wrap justify-between items-center gap-3 shadow-sm">
+                            <span>All tasks are 100% complete. Please update inherited targets &amp; risks before issuing the final report.</span>
+                            <div class="flex gap-2">
+                                <button onclick="switchTab('report')" class="px-3.5 py-1.5 bg-white border border-indigo-300 rounded-lg text-xs font-bold text-indigo-800 hover:bg-indigo-100 transition">Preview Report</button>
+                                <button onclick="openProjectClosureModal(false)" class="px-4 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-bold hover:bg-indigo-700 transition">Update Targets &amp; Risks</button>
+                            </div>
+                        </div>`;
+                }
+            } else {
+                pcDiv.classList.add('hidden');
+            }
+        }
+
+        /* ==========================================================================
+           PROGRESS TABLE RENDERER (BATCHED STRING JOIN)
+           ========================================================================== */
+        function renderProgressTable(asOfDayOffset) {
+            const tb = document.getElementById('progress-table-body');
+            const query = (document.getElementById('task-search').value || '').trim().toLowerCase();
+            const statusFilter = document.getElementById('status-filter').value;
+            const hideCompleted = document.getElementById('hide-completed').checked;
+
+            const rowsHtml = [];
+
+            for (const t of baselineTasks) {
+                const stat = getStatus(t, asOfDayOffset);
+
+                if (hideCompleted && t.progress === 100) continue;
+                if (statusFilter !== 'all' && !(statusFilter === 'completed' && stat.key.startsWith('completed')) && !(statusFilter === 'late' && ['late','late_start'].includes(stat.key)) && statusFilter !== stat.key) continue;
+                if (query && !t.id.toLowerCase().includes(query) && !t.name.toLowerCase().includes(query)) continue;
+
+                const safeId = escapeHtml(t.id);
+                const safeName = escapeHtml(t.name);
+                const isMilestone = t.dur <= 0;
+                const lock = getDependencyLock(t);
+                const hasLog = Boolean(t.closureText && t.closureText.trim().length > 0);
+
+                let controlHtml = '';
+                if (lock.locked) {
+                    controlHtml = `
+                        <div class="flex items-center gap-2">
+                            <input type="range" disabled value="${t.progress}" class="slider-custom opacity-40 cursor-not-allowed">
+                            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap" title="${escapeHtml(lock.reason)}">
+                                Locked
+                            </span>
+                        </div>`;
+                } else if (isMilestone) {
+                    controlHtml = `
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                            <input type="checkbox" data-milestone-id="${safeId}" ${t.progress === 100 ? 'checked' : ''} class="w-4 h-4 rounded accent-teal-600 cursor-pointer">
+                            <span>${t.progress === 100 ? 'Milestone Achieved (100%)' : 'Mark Milestone Achieved'}</span>
+                        </label>`;
+                } else {
+                    controlHtml = `
+                        <div class="flex items-center gap-3">
+                            <input type="range" min="0" max="100" value="${t.progress}" data-task-id="${safeId}" class="slider-custom">
+                            <span data-progress-label="${safeId}" class="text-xs font-mono font-bold text-slate-700 w-9 text-right flex-shrink-0">${t.progress}%</span>
+                        </div>`;
+                }
+
+                const logBtnClass = hasLog
+                    ? 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700';
+
+                const closedDateStr = t.progress === 100
+                    ? (t.actualFinishDate || (t.actualFinishDay !== undefined ? addDaysToDateStr(projectData.startDate, t.actualFinishDay) : ''))
+                    : '';
+
+                rowsHtml.push(`
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="p-3 font-mono font-bold text-slate-700">${safeId}</td>
+                        <td class="p-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <span class="font-medium text-slate-800">${safeName}</span>
+                                    ${isMilestone ? '<span class="ml-1.5 px-1.5 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 rounded">Milestone</span>' : ''}
+                                    ${closedDateStr ? `<span class="ml-1.5 px-1.5 py-0.5 text-[11px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 rounded">Closed: ${escapeHtml(closedDateStr)}</span>` : ''}
+                                </div>
+                                <button type="button" data-action="open-log" data-task-id="${safeId}" class="flex-shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${logBtnClass}" title="${hasLog ? 'View or edit existing log' : 'Add update note'}">
+                                    ${hasLog ? 'Log •' : '+ Log'}
+                                </button>
+                            </div>
+                        </td>
+                        <td class="p-3 font-mono text-xs text-slate-600">${t.dur} D</td>
+                        <td class="p-3">${controlHtml}</td>
+                        <td class="p-3 text-center">
+                            <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-full ${stat.colorClass}">${stat.label}</span>
+                        </td>
+                    </tr>
+                `);
+            }
+
+            tb.innerHTML = rowsHtml.length > 0
+                ? rowsHtml.join('')
+                : '<tr><td colspan="5" class="p-8 text-center text-sm text-slate-500">No tasks match the current filter.</td></tr>';
+        }
+
+        /* ==========================================================================
+           TRACKING GANTT RENDERER (FROZEN COLUMN + DOCUMENT FRAGMENT)
+           ========================================================================== */
+        function renderGantt(asOfDayOffset) {
+            const taskListEl = document.getElementById('gantt-task-list');
+            const headerEl = document.getElementById('gantt-header');
+            const bodyEl = document.getElementById('gantt-body');
+            const showForecast = document.getElementById('toggle-forecast-bars').checked;
+
+            taskListEl.innerHTML = '';
+            headerEl.innerHTML = '';
+            bodyEl.innerHTML = '';
+
+            if (baselineTasks.length === 0) return;
+
+            const totalDays = Math.max(Math.ceil(projectDuration), Math.ceil(forecastDuration), Math.max(0, asOfDayOffset)) + 4;
+            const totalHeight = baselineTasks.length * GANTT_ROW_HEIGHT;
+            const totalWidth = totalDays * unitWidth;
+
+            // Build Header Dates via DocumentFragment
+            const headerFrag = document.createDocumentFragment();
+            const labelStep = unitWidth >= 46 ? 1 : (unitWidth >= 24 ? 2 : 5);
+            for (let i = 0; i < totalDays; i++) {
+                const cell = document.createElement('div');
+                cell.style.width = `${unitWidth}px`;
+                cell.style.minWidth = `${unitWidth}px`;
+                cell.className = 'flex-none border-r border-slate-200 text-[11px] font-mono font-semibold text-slate-500 flex items-center justify-center select-none';
+                if (i % labelStep === 0) {
+                    cell.textContent = unitWidth >= 34 ? formatShortUtcDate(projectData.startDate, i) : `D${i}`;
+                }
+                headerFrag.appendChild(cell);
+            }
+            headerEl.appendChild(headerFrag);
+
+            bodyEl.style.width = `${totalWidth}px`;
+            bodyEl.style.height = `${totalHeight}px`;
+            bodyEl.style.backgroundSize = `${unitWidth}px 100%`;
+
+            const listFrag = document.createDocumentFragment();
+            const bodyFrag = document.createDocumentFragment();
+
+            // As-Of Vertical Marker
+            if (asOfDayOffset >= 0 && asOfDayOffset <= totalDays) {
+                const marker = document.createElement('div');
+                marker.className = 'absolute top-0 bottom-0 border-l-2 border-dashed border-rose-500 z-10 pointer-events-none';
+                marker.style.left = `${asOfDayOffset * unitWidth}px`;
+                bodyFrag.appendChild(marker);
+            }
+
+            baselineTasks.forEach((task, idx) => {
+                const top = idx * GANTT_ROW_HEIGHT;
+                const ft = forecastMap.get(task.id);
+                const stat = getStatus(task, asOfDayOffset);
+                const isMilestone = task.dur <= 0;
+
+                // Left Frozen Task Row
+                const leftRow = document.createElement('div');
+                leftRow.className = 'px-3 border-b border-slate-100 flex items-center gap-2 text-xs hover:bg-slate-50 cursor-pointer';
+                leftRow.style.height = `${GANTT_ROW_HEIGHT}px`;
+                leftRow.dataset.ganttTaskId = task.id;
+                leftRow.title = `[${task.id}] ${task.name} (${task.progress}%) — Click to open log`;
+                leftRow.innerHTML = `
+                    <span class="font-mono font-bold text-slate-500 flex-shrink-0">[${escapeHtml(task.id)}]</span>
+                    <span class="truncate font-medium text-slate-800">${escapeHtml(task.name)}</span>
+                `;
+                listFrag.appendChild(leftRow);
+
+                // Right Row Divider
+                const rowBg = document.createElement('div');
+                rowBg.className = 'absolute left-0 right-0 border-b border-slate-100';
+                rowBg.style.top = `${top}px`;
+                rowBg.style.height = `${GANTT_ROW_HEIGHT}px`;
+                bodyFrag.appendChild(rowBg);
+
+                if (isMilestone) {
+                    // Baseline Milestone Diamond
+                    const diamond = document.createElement('div');
+                    const mColor = task.progress === 100 ? 'bg-emerald-500' : (stat.key === 'late' ? 'bg-rose-500' : 'bg-amber-500');
+                    diamond.className = `milestone-diamond absolute cursor-pointer shadow-sm ${mColor}`;
+                    diamond.style.left = `${task.ES * unitWidth - 7}px`;
+                    diamond.style.top = `${top + 14}px`;
+                    diamond.dataset.ganttTaskId = task.id;
+                    diamond.title = `Milestone [${task.id}] ${task.name} — Baseline D${task.ES}`;
+                    bodyFrag.appendChild(diamond);
+
+                    if (showForecast && ft && Math.abs(ft.exEF - task.EF) > 0.25) {
+                        const fDiamond = document.createElement('div');
+                        fDiamond.className = 'milestone-diamond absolute border-2 border-indigo-500 bg-indigo-100 pointer-events-none';
+                        fDiamond.style.left = `${ft.exEF * unitWidth - 7}px`;
+                        fDiamond.style.top = `${top + 14}px`;
+                        bodyFrag.appendChild(fDiamond);
+                    }
+                    return;
+                }
+
+                // Baseline Bar
+                const baseBar = document.createElement('div');
+                baseBar.className = 'absolute rounded bg-slate-200 border border-slate-300/70';
+                baseBar.style.left = `${task.ES * unitWidth}px`;
+                baseBar.style.width = `${Math.max(task.dur * unitWidth, 4)}px`;
+                baseBar.style.top = `${top + 8}px`;
+                baseBar.style.height = '12px';
+                bodyFrag.appendChild(baseBar);
+
+                // Actual Progress Fill
+                if (task.progress > 0) {
+                    const actualBar = document.createElement('div');
+                    const barColor = stat.key.startsWith('completed')
+                        ? 'bg-emerald-500'
+                        : (stat.key === 'late' ? 'bg-rose-500' : 'bg-teal-500');
+                    actualBar.className = `absolute rounded ${barColor} text-white text-[10px] font-mono font-bold flex items-center px-1.5 overflow-hidden whitespace-nowrap cursor-pointer shadow-sm`;
+                    actualBar.style.left = `${task.ES * unitWidth}px`;
+                    actualBar.style.width = `${Math.max(task.dur * (task.progress / 100) * unitWidth, 6)}px`;
+                    actualBar.style.top = `${top + 6}px`;
+                    actualBar.style.height = '16px';
+                    actualBar.dataset.ganttTaskId = task.id;
+                    actualBar.title = `[${task.id}] ${task.name}: ${task.progress}% (${stat.label})`;
+                    if (unitWidth * task.dur * (task.progress / 100) >= 28) {
+                        actualBar.textContent = `${task.progress}%`;
+                    }
+                    bodyFrag.appendChild(actualBar);
+                }
+
+                // Forecast Shift Bar (Lower Track)
+                if (showForecast && ft && task.progress < 100 && (ft.exEF > task.EF + 0.1 || ft.exES > task.ES + 0.1)) {
+                    const fBar = document.createElement('div');
+                    fBar.className = 'absolute rounded-sm gantt-forecast-bar cursor-pointer';
+                    fBar.style.left = `${ft.exES * unitWidth}px`;
+                    fBar.style.width = `${Math.max((ft.exEF - ft.exES) * unitWidth, 6)}px`;
+                    fBar.style.top = `${top + 25}px`;
+                    fBar.style.height = '10px';
+                    fBar.dataset.ganttTaskId = task.id;
+                    fBar.title = `Forecast: D${Math.round(ft.exES)} → D${Math.ceil(ft.exEF)}`;
+                    bodyFrag.appendChild(fBar);
+                }
+            });
+
+            taskListEl.appendChild(listFrag);
+            bodyEl.appendChild(bodyFrag);
+        }
+
+        /* ==========================================================================
+           TASK UPDATES & FORMAL CLOSURE MODALS
+           ========================================================================== */
+        function handleProgressChange(taskId, newVal) {
+            const task = taskMap.get(taskId);
+            if (!task) return;
+
+            const asOfDayOffset = Math.max(0, diffDays(projectData.startDate, asOfInput.value));
+            previousTaskProgress = task.progress;
+
+            if (newVal === 100 && task.progress < 100) {
+                openUpdateModal(taskId, 100, true);
+                return;
+            }
+
+            // Record or clear actual start/finish markers for accurate forecasting
+            if (newVal === 0) {
+                delete task.actualStartDay;
+                delete task.actualFinishDay;
+                delete task.actualFinishDate;
+            } else {
+                if (task.actualStartDay === undefined) task.actualStartDay = asOfDayOffset;
+                if (newVal < 100) {
+                    delete task.actualFinishDay;
+                    delete task.actualFinishDate;
+                }
+            }
+
+            task.progress = newVal;
+            setDirty(true);
+            persistToLocalStorage();
+            triggerUpdate();
+        }
+
+        function openUpdateModal(taskId, progressVal, enforcingClosure) {
+            const task = taskMap.get(taskId);
+            if (!task) return;
+
+            pendingUpdateTaskId = taskId;
+            pendingUpdateProgress = progressVal;
+            isClosureEnforced = enforcingClosure;
+
+            document.getElementById('update-title').textContent = enforcingClosure
+                ? `Formal Task Closure — [${task.id}]`
+                : `Task Record — [${task.id}]`;
+            document.getElementById('update-subtitle').textContent = task.name;
+            document.getElementById('update-text').value = task.closureText || '';
+
+            // True Closure Date input visibility & default value
+            const dateWrap = document.getElementById('update-closure-date-wrap');
+            const dateInput = document.getElementById('update-closure-date');
+            const baseHint = document.getElementById('update-baseline-hint');
+            const showDateField = enforcingClosure || task.progress === 100;
+
+            if (showDateField) {
+                const bt = baselineMap.get(task.id);
+                const baseFinishDate = bt ? addDaysToDateStr(projectData.startDate, bt.EF) : projectData.startDate;
+                baseHint.textContent = `Baseline Finish: ${baseFinishDate}`;
+                const existingDate = task.actualFinishDate ||
+                    (task.actualFinishDay !== undefined ? addDaysToDateStr(projectData.startDate, task.actualFinishDay) : asOfInput.value);
+                dateInput.value = existingDate || asOfInput.value;
+                dateWrap.classList.remove('hidden');
+            } else {
+                dateWrap.classList.add('hidden');
+            }
+
+            const cc = document.getElementById('update-char-count');
+            const submitBtn = document.getElementById('update-submit-btn');
+
+            if (enforcingClosure) {
+                cc.classList.remove('hidden');
+                updateCharCount();
+            } else {
+                cc.classList.add('hidden');
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+
+            document.getElementById('update-modal').classList.remove('hidden');
+            document.getElementById('update-text').focus();
+        }
+
+        function updateCharCount() {
+            if (!isClosureEnforced) return;
+            const len = document.getElementById('update-text').value.trim().length;
+            const cc = document.getElementById('update-char-count');
+            const submitBtn = document.getElementById('update-submit-btn');
+
+            cc.textContent = `${len} / ${MIN_TASK_CLOSURE_CHARS} chars required for closure`;
+            if (len >= MIN_TASK_CLOSURE_CHARS) {
+                cc.className = 'text-xs font-semibold text-emerald-600';
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                cc.className = 'text-xs font-semibold text-rose-600';
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function submitUpdate() {
+            const text = document.getElementById('update-text').value.trim();
+            if (isClosureEnforced && text.length < MIN_TASK_CLOSURE_CHARS) {
+                showToast(`Minimum ${MIN_TASK_CLOSURE_CHARS} characters required for formal closure.`, true);
+                return;
+            }
+
+            const task = taskMap.get(pendingUpdateTaskId);
+            if (task) {
+                task.closureText = text;
+                task.progress = pendingUpdateProgress;
+
+                if (task.progress === 100) {
+                    const chosenDate = document.getElementById('update-closure-date').value || asOfInput.value;
+                    if (!isValidISODate(chosenDate) || diffDays(projectData.startDate,chosenDate)<0) {
+                        showToast('Please enter a valid true closure date.', true);
+                        return;
+                    }
+                    const chosenFinishDay = Math.max(0, diffDays(projectData.startDate, chosenDate));
+                    task.actualFinishDate = chosenDate;
+                    task.actualFinishDay = chosenFinishDay;
+
+                    if (task.actualStartDay === undefined) {
+                        const bt = baselineMap.get(task.id);
+                        task.actualStartDay = bt ? Math.min(bt.ES, chosenFinishDay) : chosenFinishDay;
+                    }
+                }
+            }
+
+            document.getElementById('update-modal').classList.add('hidden');
+            setDirty(true);
+            persistToLocalStorage();
+            triggerUpdate();
+
+            showToast(isClosureEnforced ? 'Task formally closed.' : 'Record saved.');
+
+            const allComplete = projectData.tasks.every(t => t.progress === 100);
+            if (allComplete && isClosureEnforced && !isProjectClosureComplete()) {
+                setTimeout(() => openProjectClosureModal(false), 450);
+            }
+            pendingUpdateTaskId = null;
+        }
+
+        function cancelUpdate() {
+            document.getElementById('update-modal').classList.add('hidden');
+            if (isClosureEnforced && pendingUpdateTaskId) {
+                triggerUpdate();
+            }
+            pendingUpdateTaskId = null;
+        }
+
+        function openProjectClosureModal(forFinalExport = false) {
+            if (!projectData) return;
+            syncInheritedTargetsAndRisks(projectData);
+            pendingExportAfterClosure = forFinalExport;
+
+            const pc = projectData.projectClosure;
+            const targetsEditor = document.getElementById('pc-targets-editor');
+            const risksEditor = document.getElementById('pc-risks-editor');
+
+            document.getElementById('pc-modal-title').textContent = forFinalExport
+                ? 'Update Targets & Risks Before Final Report'
+                : 'Targets & Risks Closure Assessment';
+            document.getElementById('pc-submit-btn').textContent = forFinalExport
+                ? 'Save & Export Final Report'
+                : 'Save Assessment';
+
+            // Render inherited targets editor
+            if (Array.isArray(projectData.targets) && projectData.targets.length > 0) {
+                targetsEditor.innerHTML = pc.targetUpdates.map((u, idx) => `
+                    <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5" data-target-idx="${idx}">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-sm font-bold text-slate-800">${escapeHtml(u.definition)}</span>
+                            <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                Target: ${escapeHtml(u.level)} ${escapeHtml(u.metric)}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Actual Achieved (${escapeHtml(u.metric || 'Value')})</label>
+                                <input type="text" data-field="actualLevel" value="${escapeHtml(u.actualLevel)}" placeholder="e.g. ${escapeHtml(u.level)}" class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Attainment Status</label>
+                                <select data-field="status" class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg outline-none focus:border-indigo-500">
+                                    <option value="" ${!u.status ? 'selected' : ''}>Select status...</option>
+                                    <option value="Achieved" ${u.status === 'Achieved' ? 'selected' : ''}>Achieved</option>
+                                    <option value="Partially Achieved" ${u.status === 'Partially Achieved' ? 'selected' : ''}>Partially Achieved</option>
+                                    <option value="Not Achieved" ${u.status === 'Not Achieved' ? 'selected' : ''}>Not Achieved</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Assessment Note</label>
+                            <input type="text" data-field="note" value="${escapeHtml(u.note)}" placeholder="Brief comment on target result..." class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                `).join('');
+            } else if (typeof projectData.targets === 'string' && projectData.targets.trim().length > 0) {
+                targetsEditor.innerHTML = `
+                    <div class="text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200 whitespace-pre-wrap font-mono mb-2">${escapeHtml(projectData.targets)}</div>
+                    <textarea id="proj-targets-legacy" class="w-full h-24 p-3 border border-slate-300 rounded-lg outline-none focus:border-indigo-500 text-sm" placeholder="Evaluate target attainment (min ${MIN_TASK_CLOSURE_CHARS} chars)...">${escapeHtml(pc.targets || '')}</textarea>
+                `;
+            } else {
+                targetsEditor.innerHTML = '<p class="text-xs text-slate-500 italic">No targets were defined in the original project JSON.</p>';
+            }
+
+            // Render inherited risks editor
+            if (Array.isArray(projectData.risks) && projectData.risks.length > 0) {
+                risksEditor.innerHTML = pc.riskUpdates.map((u, idx) => `
+                    <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5" data-risk-idx="${idx}">
+                        <div>
+                            <p class="text-sm font-bold text-rose-800">${escapeHtml(u.risk)}</p>
+                            <p class="text-xs text-slate-600 mt-0.5"><b>Planned Mitigation:</b> ${escapeHtml(u.mitigation)}</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Risk Outcome</label>
+                                <select data-field="outcome" class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg outline-none focus:border-indigo-500">
+                                    <option value="" ${!u.outcome ? 'selected' : ''}>Select outcome...</option>
+                                    <option value="Eliminated" ${u.outcome === 'Eliminated' ? 'selected' : ''}>Eliminated</option>
+                                    <option value="Mitigated" ${u.outcome === 'Mitigated' ? 'selected' : ''}>Mitigated</option>
+                                    <option value="Occurred & Managed" ${u.outcome === 'Occurred & Managed' ? 'selected' : ''}>Occurred &amp; Managed</option>
+                                    <option value="Unresolved" ${u.outcome === 'Unresolved' ? 'selected' : ''}>Unresolved</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Update / Actions Taken</label>
+                                <input type="text" data-field="note" value="${escapeHtml(u.note)}" placeholder="Describe how this risk was handled..." class="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-lg outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } else if (typeof projectData.risks === 'string' && projectData.risks.trim().length > 0) {
+                risksEditor.innerHTML = `
+                    <div class="text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200 whitespace-pre-wrap font-mono mb-2">${escapeHtml(projectData.risks)}</div>
+                    <textarea id="proj-risks-legacy" class="w-full h-24 p-3 border border-slate-300 rounded-lg outline-none focus:border-indigo-500 text-sm" placeholder="Summarize risk mitigation (min ${MIN_TASK_CLOSURE_CHARS} chars)...">${escapeHtml(pc.risks || '')}</textarea>
+                `;
+            } else {
+                risksEditor.innerHTML = '<p class="text-xs text-slate-500 italic">No risks were defined in the original project JSON.</p>';
+            }
+
+            checkProjClosure();
+            document.getElementById('project-closure-modal').classList.remove('hidden');
+        }
+
+        function readClosureModalInputs() {
+            const targetCards = document.querySelectorAll('#pc-targets-editor [data-target-idx]');
+            const targetUpdates = Array.from(targetCards).map((card, idx) => {
+                const orig = projectData.targets[idx] || {};
+                return {
+                    definition: orig.definition || '',
+                    metric: orig.metric || '',
+                    level: orig.level !== undefined ? String(orig.level) : '',
+                    actualLevel: card.querySelector('[data-field="actualLevel"]').value.trim(),
+                    status: card.querySelector('[data-field="status"]').value,
+                    note: card.querySelector('[data-field="note"]').value.trim()
+                };
+            });
+
+            const riskCards = document.querySelectorAll('#pc-risks-editor [data-risk-idx]');
+            const riskUpdates = Array.from(riskCards).map((card, idx) => {
+                const orig = projectData.risks[idx] || {};
+                return {
+                    risk: orig.risk || '',
+                    mitigation: orig.mitigation || '',
+                    outcome: card.querySelector('[data-field="outcome"]').value,
+                    note: card.querySelector('[data-field="note"]').value.trim()
+                };
+            });
+
+            const legacyTargetsEl = document.getElementById('proj-targets-legacy');
+            const legacyRisksEl = document.getElementById('proj-risks-legacy');
+
+            return {
+                targetUpdates,
+                riskUpdates,
+                legacyTargets: legacyTargetsEl ? legacyTargetsEl.value.trim() : null,
+                legacyRisks: legacyRisksEl ? legacyRisksEl.value.trim() : null
+            };
+        }
+
+        function checkProjClosure() {
+            const data = readClosureModalInputs();
+            let valid = true;
+
+            if (Array.isArray(projectData.targets) && projectData.targets.length > 0) {
+                if (!data.targetUpdates.every(u => u.status && u.actualLevel.length > 0 && u.note.length > 0)) valid = false;
+            } else if (data.legacyTargets !== null && data.legacyTargets.length < MIN_TASK_CLOSURE_CHARS) {
+                valid = false;
+            }
+
+            if (Array.isArray(projectData.risks) && projectData.risks.length > 0) {
+                if (!data.riskUpdates.every(u => u.outcome && u.note.length > 0)) valid = false;
+            } else if (data.legacyRisks !== null && data.legacyRisks.length < MIN_TASK_CLOSURE_CHARS) {
+                valid = false;
+            }
+
+            const msg = document.getElementById('pc-validation-msg');
+            msg.textContent = valid
+                ? 'All inherited targets & risks updated.'
+                : 'Complete all target & risk status fields to save.';
+            msg.className = `text-xs font-semibold ${valid ? 'text-emerald-600' : 'text-rose-600'}`;
+
+            const btn = document.getElementById('pc-submit-btn');
+            btn.disabled = !valid;
+            btn.classList.toggle('opacity-50', !valid);
+            btn.classList.toggle('cursor-not-allowed', !valid);
+        }
+
+        function submitProjectClosure() {
+            const data = readClosureModalInputs();
+            if (!projectData.projectClosure) projectData.projectClosure = {};
+            projectData.projectClosure.targetUpdates = data.targetUpdates;
+            projectData.projectClosure.riskUpdates = data.riskUpdates;
+            if (data.legacyTargets !== null) projectData.projectClosure.targets = data.legacyTargets;
+            if (data.legacyRisks !== null) projectData.projectClosure.risks = data.legacyRisks;
+
+            const shouldExport = pendingExportAfterClosure;
+            pendingExportAfterClosure = false;
+
+            document.getElementById('project-closure-modal').classList.add('hidden');
+            setDirty(true);
+            persistToLocalStorage();
+            triggerUpdate();
+            showToast('Targets & Risks assessment saved.');
+
+            if (shouldExport) {
+                exportDocx(true);
+            }
+        }
+
+        function cancelProjectClosure() {
+            pendingExportAfterClosure = false;
+            document.getElementById('project-closure-modal').classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           SHARED REPORT BUILDER, IN-APP PREVIEW & MS WORD (.DOC) EXPORT
+           ========================================================================== */
+        function getCompletionState() {
+            const pc = projectData.projectClosure || {};
+            let totalDur = 0;
+            let earnedDur = 0;
+            let remainingEffortDays = 0;
+            const incompleteTasks = [];
+            let inProgressCount = 0;
+            let notStartedCount = 0;
+            let incompleteMilestones = 0;
+            let completedCount = 0;
+
+            for (const bt of baselineTasks) {
+                totalDur += bt.dur;
+                earnedDur += bt.dur * (bt.progress / 100);
+                if (bt.progress === 100) {
+                    completedCount++;
+                } else {
+                    incompleteTasks.push(bt);
+                    remainingEffortDays += bt.dur * (1 - bt.progress / 100);
+                    if (bt.dur <= 0) incompleteMilestones++;
+                    if (bt.progress > 0) inProgressCount++;
+                    else notStartedCount++;
+                }
+            }
+
+            const totalTasks = baselineTasks.length;
+            const pct = totalDur === 0
+                ? (totalTasks ? (completedCount / totalTasks) * 100 : 0)
+                : (earnedDur / totalDur) * 100;
+            const remainingPct = Math.max(0, 100 - pct);
+
+            let totalTargetsCount = 0;
+            let pendingTargetsCount = 0;
+            if (Array.isArray(projectData.targets) && projectData.targets.length > 0) {
+                totalTargetsCount = projectData.targets.length;
+                const updates = Array.isArray(pc.targetUpdates) ? pc.targetUpdates : [];
+                pendingTargetsCount = projectData.targets.filter((_, idx) => {
+                    const u = updates[idx];
+                    return !u || !u.status || !u.actualLevel.trim() || !u.note.trim();
+                }).length;
+            } else if (typeof projectData.targets === 'string' && projectData.targets.trim().length > 0) {
+                totalTargetsCount = 1;
+                pendingTargetsCount = (pc.targets || '').trim().length >= MIN_TASK_CLOSURE_CHARS ? 0 : 1;
+            }
+
+            let totalRisksCount = 0;
+            let pendingRisksCount = 0;
+            if (Array.isArray(projectData.risks) && projectData.risks.length > 0) {
+                totalRisksCount = projectData.risks.length;
+                const updates = Array.isArray(pc.riskUpdates) ? pc.riskUpdates : [];
+                pendingRisksCount = projectData.risks.filter((_, idx) => {
+                    const u = updates[idx];
+                    return !u || !u.outcome || !u.note.trim();
+                }).length;
+            } else if (typeof projectData.risks === 'string' && projectData.risks.trim().length > 0) {
+                totalRisksCount = 1;
+                pendingRisksCount = (pc.risks || '').trim().length >= MIN_TASK_CLOSURE_CHARS ? 0 : 1;
+            }
+
+            const allTasksComplete = totalTasks > 0 && incompleteTasks.length === 0;
+            const closureComplete = isProjectClosureComplete();
+            const isFinal = allTasksComplete && closureComplete;
+
+            const reportLabel = isFinal
+                ? 'Final Project Closure Report'
+                : (allTasksComplete
+                    ? 'Preliminary Final Report — Closure Pending'
+                    : 'Interim Progress Report — Draft');
+
+            return {
+                totalTasks,
+                completedCount,
+                incompleteTasks,
+                inProgressCount,
+                notStartedCount,
+                incompleteMilestones,
+                pct,
+                remainingPct,
+                remainingEffortDays: Math.round(remainingEffortDays * 10) / 10,
+                totalTargetsCount,
+                pendingTargetsCount,
+                totalRisksCount,
+                pendingRisksCount,
+                allTasksComplete,
+                closureComplete,
+                isFinal,
+                reportLabel
+            };
+        }
+
+        function buildReportParts(asOfDayOffset) {
+            syncInheritedTargetsAndRisks(projectData);
+            const completion = getCompletionState();
+            const pName = escapeHtml(projectData.name || 'Untitled Project');
+            const versionText = projectData.version ? `v${escapeHtml(projectData.version)}` : 'v1.0';
+            const footerSuffix = completion.isFinal ? 'Final' : 'Interim draft — NOT FINAL';
+            const footerTitle = `${pName} — ${versionText}`;
+            const baseDurRounded = Math.ceil(projectDuration);
+            const forecastDurRounded = Math.ceil(forecastDuration);
+            const delayDays = Math.max(0, forecastDurRounded - baseDurRounded);
+
+            // Print-friendly Interim / Remaining-Work Notice Banner (No Dark Blocks)
+            let interimBannerHtml = '';
+            if (!completion.isFinal) {
+                if (!completion.allTasksComplete) {
+                    const previewCap = 10;
+                    const listed = completion.incompleteTasks.slice(0, previewCap)
+                        .map(t => `[${escapeHtml(t.id)}] ${escapeHtml(t.name)} (${t.progress}%${t.dur <= 0 ? ', MS' : ''})`)
+                        .join('; ');
+                    const extraCount = completion.incompleteTasks.length - previewCap;
+                    const extraText = extraCount > 0 ? `; and ${extraCount} more (see task table below)` : '';
+                    const closurePendingLine = (completion.pendingTargetsCount > 0 || completion.pendingRisksCount > 0)
+                        ? `<div style="margin-top:2pt; font-family:Calibri,sans-serif; font-size:9pt; color:#78350f;"><b>Final Closure Assessment Still Pending:</b> ${completion.pendingTargetsCount} of ${completion.totalTargetsCount} target(s) and ${completion.pendingRisksCount} of ${completion.totalRisksCount} risk(s) awaiting final update.</div>`
+                        : '';
+
+                    interimBannerHtml = `
+                        <table style="width:100%; border-collapse:collapse; border:1.5pt solid #b45309; background:#fffbeb; margin-bottom:7pt;">
+                            <tr>
+                                <td style="padding:4pt 6pt; font-family:Calibri,sans-serif; font-size:9pt; color:#78350f;">
+                                    <div style="font-size:9.5pt; font-weight:bold; color:#92400e; text-transform:none;">
+                                        &#9888; Interim Draft Report &mdash; Work Remaining Until Completion (Not Final)
+                                    </div>
+                                    <div style="margin-top:2pt; font-size:9pt;">
+                                        <b>Completion:</b> ${completion.pct.toFixed(1)}% done / <b>${completion.remainingPct.toFixed(1)}% remaining</b>
+                                        &nbsp;|&nbsp;
+                                        <b>Open Tasks:</b> ${completion.incompleteTasks.length} of ${completion.totalTasks}
+                                        (${completion.inProgressCount} in progress, ${completion.notStartedCount} not started${completion.incompleteMilestones ? `, ${completion.incompleteMilestones} milestone(s) pending` : ''})
+                                        &nbsp;|&nbsp;
+                                        <b>Remaining Effort:</b> ~${completion.remainingEffortDays} D
+                                    </div>
+                                    <div style="margin-top:2pt; font-size:9pt;">
+                                        <b>Remaining Items:</b> ${listed}${extraText}
+                                    </div>
+                                    ${closurePendingLine}
+                                </td>
+                            </tr>
+                        </table>`;
+                } else {
+                    interimBannerHtml = `
+                        <table style="width:100%; border-collapse:collapse; border:1.5pt solid #4338ca; background:#eef2ff; margin-bottom:7pt;">
+                            <tr>
+                                <td style="padding:4pt 6pt; font-family:Calibri,sans-serif; font-size:9pt; color:#312e81;">
+                                    <div style="font-size:9.5pt; font-weight:bold; text-transform:none;">
+                                        &#9888; Preliminary Final Report &mdash; Closure Assessment Still Pending
+                                    </div>
+                                    <div style="margin-top:2pt; font-size:9pt;">
+                                        All ${completion.totalTasks} tasks are 100% complete, but formal closure is not yet finished:
+                                        <b>${completion.pendingTargetsCount} of ${completion.totalTargetsCount} target(s)</b> and
+                                        <b>${completion.pendingRisksCount} of ${completion.totalRisksCount} risk(s)</b> still require updates before issuing the signed final report.
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>`;
+                }
+            }
+
+            // Condensed task execution rows (Calibri, >= 9pt, minimal padding)
+            const rows = baselineTasks.map(bt => {
+                const stat = getStatus(bt, asOfDayOffset);
+                const statColor = stat.key.startsWith('completed') ? '#047857' : (stat.key === 'late' ? '#be123c' : '#1d4ed8');
+                const safeLog = bt.closureText ? escapeHtml(bt.closureText).replace(/\n/g, '<br>') : '';
+                const closedDate = bt.progress === 100
+                    ? (bt.actualFinishDate || (bt.actualFinishDay !== undefined ? addDaysToDateStr(projectData.startDate, bt.actualFinishDay) : '—'))
+                    : '—';
+                const msTag = bt.dur <= 0 ? ' <b>[MS]</b>' : '';
+                const rowBg = (!completion.isFinal && bt.progress < 100) ? 'background:#fffdf5;' : '';
+
+                const logCell = safeLog
+                    ? `<span style="font-family:Calibri,sans-serif; font-size:9pt; color:#1e293b;">${safeLog}</span>`
+                    : '<span style="font-family:Calibri,sans-serif; font-size:9pt; color:#64748b; font-style:italic;">No record</span>';
+
+                return `
+                    <tr style="${rowBg}">
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-family:Calibri,sans-serif; font-size:9pt; font-weight:bold; text-align:center;">${escapeHtml(bt.id)}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-family:Calibri,sans-serif; font-size:9pt;">${escapeHtml(bt.name)}${msTag}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-family:Calibri,sans-serif; font-size:9pt; text-align:center;">${bt.dur}D</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-family:Calibri,sans-serif; font-size:9pt; text-align:center;">${bt.progress}%</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-family:Calibri,sans-serif; font-size:9pt; text-align:center;">${escapeHtml(closedDate)}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-family:Calibri,sans-serif; font-size:9pt; color:${statColor}; font-weight:bold; text-align:center;">${escapeHtml(stat.label)}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-family:Calibri,sans-serif; font-size:9pt;">${logCell}</td>
+                    </tr>`;
+            }).join('');
+
+            // Inherited Targets & Risks Update Tables
+            const pc = projectData.projectClosure || {};
+            let targetsDocSection = '';
+            let risksDocSection = '';
+
+            if (Array.isArray(projectData.targets) && projectData.targets.length > 0) {
+                const tRows = pc.targetUpdates.map(u => {
+                    const isPending = !u.status || !u.actualLevel.trim() || !u.note.trim();
+                    const statusColor = isPending ? '#b45309' : '#0f766e';
+                    return `
+                    <tr style="${isPending ? 'background:#fffdf5;' : ''}">
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-size:9pt; font-weight:bold;">${escapeHtml(u.definition)}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-size:9pt; text-align:center;">${escapeHtml(u.level)} ${escapeHtml(u.metric)}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-size:9pt; text-align:center;">${escapeHtml(u.actualLevel || '—')}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-size:9pt; font-weight:bold; text-align:center; color:${statusColor};">${escapeHtml(u.status || 'Pending')}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-size:9pt;">${escapeHtml(u.note || '—')}</td>
+                    </tr>`;
+                }).join('');
+                targetsDocSection = `
+                <h2 style="font-family:Calibri,sans-serif; font-size:11pt; font-weight:bold; color:#0f172a; border-bottom:1.5pt solid #0d9488; padding-bottom:2pt; margin:8pt 0 4pt 0; text-transform:none;">Project Targets Attainment</h2>
+                <table style="width:100%; border-collapse:collapse; font-family:Calibri,sans-serif; font-size:9pt; text-align:left; margin-bottom:6pt;">
+                    <thead>
+                        <tr style="background:#f1f5f9;">
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:26%;">Target Definition</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:13%; text-align:center;">Target</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:13%; text-align:center;">Actual</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:13%; text-align:center;">Status</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:35%;">Assessment Note</th>
+                        </tr>
+                    </thead>
+                    <tbody>${tRows}</tbody>
+                </table>`;
+            } else if (typeof projectData.targets === 'string' && projectData.targets.trim()) {
+                const text = pc.targets
+                    ? escapeHtml(pc.targets).replace(/\n/g, '<br>')
+                    : '<span style="color:#b45309; font-style:italic;">Pending target attainment assessment.</span>';
+                targetsDocSection = `
+                <h2 style="font-family:Calibri,sans-serif; font-size:11pt; font-weight:bold; color:#0f172a; border-bottom:1.5pt solid #0d9488; padding-bottom:2pt; margin:8pt 0 4pt 0; text-transform:none;">Target Attainment Assessment</h2>
+                <p style="font-family:Calibri,sans-serif; font-size:9pt; margin:2pt 0 6pt 0;">${text}</p>`;
+            }
+
+            if (Array.isArray(projectData.risks) && projectData.risks.length > 0) {
+                const rRows = pc.riskUpdates.map(u => {
+                    const isPending = !u.outcome || !u.note.trim();
+                    const outcomeColor = isPending ? '#b45309' : '#0f766e';
+                    return `
+                    <tr style="${isPending ? 'background:#fffdf5;' : ''}">
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-size:9pt; font-weight:bold; color:#9f1239;">${escapeHtml(u.risk)}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-size:9pt;">${escapeHtml(u.mitigation)}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-size:9pt; font-weight:bold; text-align:center; color:${outcomeColor};">${escapeHtml(u.outcome || 'Pending')}</td>
+                        <td style="padding:2pt 4pt; border:1px solid #94a3b8; vertical-align:top; font-size:9pt;">${escapeHtml(u.note || '—')}</td>
+                    </tr>`;
+                }).join('');
+                risksDocSection = `
+                <h2 style="font-family:Calibri,sans-serif; font-size:11pt; font-weight:bold; color:#0f172a; border-bottom:1.5pt solid #0d9488; padding-bottom:2pt; margin:8pt 0 4pt 0; text-transform:none;">Project Risks &amp; Mitigation Update</h2>
+                <table style="width:100%; border-collapse:collapse; font-family:Calibri,sans-serif; font-size:9pt; text-align:left; margin-bottom:6pt;">
+                    <thead>
+                        <tr style="background:#f1f5f9;">
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:24%;">Risk Definition</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:26%;">Planned Mitigation</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:14%; text-align:center;">Outcome</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:36%;">Actions Taken / Update</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rRows}</tbody>
+                </table>`;
+            } else if (typeof projectData.risks === 'string' && projectData.risks.trim()) {
+                const text = pc.risks
+                    ? escapeHtml(pc.risks).replace(/\n/g, '<br>')
+                    : '<span style="color:#b45309; font-style:italic;">Pending risk mitigation assessment.</span>';
+                risksDocSection = `
+                <h2 style="font-family:Calibri,sans-serif; font-size:11pt; font-weight:bold; color:#0f172a; border-bottom:1.5pt solid #0d9488; padding-bottom:2pt; margin:8pt 0 4pt 0; text-transform:none;">Risk Mitigation Summary</h2>
+                <p style="font-family:Calibri,sans-serif; font-size:9pt; margin:2pt 0 6pt 0;">${text}</p>`;
+            }
+
+            const statusChipColor = completion.isFinal ? '#047857' : (completion.allTasksComplete ? '#4338ca' : '#b45309');
+            const statusChipText = completion.isFinal ? 'Final: closed' : (completion.allTasksComplete ? 'CLOSURE PENDING' : 'Draft: incomplete');
+            const signOffNote = !completion.isFinal
+                ? `<div style="margin-top:16pt; font-family:Calibri,sans-serif; font-size:9pt; font-style:italic; color:#b45309; text-align:center;">Interim preview &mdash; formal sign-off is pending completion of all remaining tasks and closure assessments.</div>`
+                : '';
+
+            const bodyInnerHtml = `
+                <!-- Print-Friendly Marked Header (No Dark Blocks) -->
+                <table style="width:100%; border-collapse:collapse; border-top:3pt solid #0f172a; border-bottom:1.5pt solid #0d9488; margin-bottom:8pt;">
+                    <tr>
+                        <td style="padding:5pt 4pt 5pt 0; vertical-align:bottom;">
+                            <div style="font-family:Calibri,sans-serif; font-size:9pt; font-weight:bold; color:#0f766e; letter-spacing:1pt; text-transform:none;">${completion.reportLabel}</div>
+                            <div style="font-family:Calibri,sans-serif; font-size:18pt; font-weight:bold; color:#0f172a; margin-top:1pt;">${pName}</div>
+                        </td>
+                        <td style="padding:5pt 0 5pt 8pt; vertical-align:middle; text-align:right; width:30%;">
+                            <table style="border-collapse:collapse; margin-left:auto; border:1.5pt solid #0f172a;">
+                                <tr>
+                                    <td style="padding:2pt 8pt; font-family:Calibri,sans-serif; font-size:9pt; font-weight:bold; color:#0f172a; text-align:center; background:#f8fafc;">
+                                        VERSION ${versionText}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:2pt 8pt; border-top:1px solid #94a3b8; font-family:Calibri,sans-serif; font-size:9pt; font-weight:bold; color:${statusChipColor}; text-align:center;">
+                                        ${statusChipText}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:2pt 8pt; border-top:1px solid #94a3b8; font-family:Calibri,sans-serif; font-size:9pt; color:#334155; text-align:center;">
+                                        As-Of: <b>${escapeHtml(asOfInput.value)}</b>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+
+                ${interimBannerHtml}
+
+                <!-- Condensed Key Metrics Strip -->
+                <table style="width:100%; margin-bottom:8pt; border-collapse:collapse; font-family:Calibri,sans-serif; font-size:9pt;">
+                    <tr>
+                        <td style="padding:3pt 5pt; border:1px solid #94a3b8; background:#f8fafc;"><b>Completion:</b> ${completion.pct.toFixed(1)}%</td>
+                        <td style="padding:3pt 5pt; border:1px solid #94a3b8; background:#f8fafc;"><b>Baseline:</b> ${baseDurRounded} D</td>
+                        <td style="padding:3pt 5pt; border:1px solid #94a3b8; background:#f8fafc;"><b>Forecast:</b> ${forecastDurRounded} D</td>
+                        <td style="padding:3pt 5pt; border:1px solid #94a3b8; background:#f8fafc; color:${delayDays > 0 ? '#be123c' : '#047857'};"><b>Delay:</b> ${delayDays > 0 ? '+' + delayDays + ' D' : '0 D'}</td>
+                        <td style="padding:3pt 5pt; border:1px solid #94a3b8; background:#f8fafc;"><b>Start:</b> ${escapeHtml(projectData.startDate || 'N/A')}</td>
+                        <td style="padding:3pt 5pt; border:1px solid #94a3b8; background:#f8fafc;"><b>Target:</b> ${escapeHtml(projectData.targetDate || 'N/A')}</td>
+                    </tr>
+
+                </table>
+
+                <!-- Condensed Task Execution Table -->
+                <h2 style="font-family:Calibri,sans-serif; font-size:11pt; font-weight:bold; color:#0f172a; border-bottom:1.5pt solid #0d9488; padding-bottom:2pt; margin:6pt 0 4pt 0; text-transform:none;">Task Execution &amp; Logs</h2>
+                <table style="width:100%; border-collapse:collapse; font-family:Calibri,sans-serif; font-size:9pt; text-align:left;">
+                    <thead>
+                        <tr style="background:#f1f5f9;">
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:5%; text-align:center;">ID</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:24%;">Task Name</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:5%; text-align:center;">Dur</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:5%; text-align:center;">Prog</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:10%; text-align:center;">Closed Date</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:10%; text-align:center;">Status</th>
+                            <th style="padding:3pt 4pt; border:1px solid #94a3b8; font-size:9pt; width:41%;">Update &amp; Closure Record</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+
+                ${targetsDocSection}
+                ${risksDocSection}
+
+                ${signOffNote}
+
+                <!-- Compact Sign-Off Block -->
+                <table style="width:100%; margin-top:${completion.isFinal ? '24pt' : '8pt'}; border:none; page-break-inside:avoid; font-family:Calibri,sans-serif; font-size:9pt;">
+                    <tr>
+                        <td style="width:42%; border:none; text-align:center; vertical-align:bottom; padding:0;">
+                            <div style="border-bottom:1pt solid #0f172a; margin-bottom:3pt; height:26pt;"></div>
+                            <strong>Project Leader / Manager</strong><br>
+                            <span style="color:#334155;">${escapeHtml(projectData.manager || '____________________')}</span>
+                        </td>
+                        <td style="width:16%; border:none; padding:0;"></td>
+                        <td style="width:42%; border:none; text-align:center; vertical-align:bottom; padding:0;">
+                            <div style="border-bottom:1pt solid #0f172a; margin-bottom:3pt; height:26pt;"></div>
+                            <strong>Project Sponsor</strong><br>
+                            <span style="color:#334155;">${escapeHtml(projectData.sponsor || '____________________')}</span>
+                        </td>
+                    </tr>
+                </table>
+            `;
+
+            return { completion, pName, versionText, footerTitle, footerSuffix, bodyInnerHtml };
+        }
+
+        function renderReportPreview(asOfDayOffset) {
+            if (!projectData) return;
+            const parts = buildReportParts(asOfDayOffset);
+            const c = parts.completion;
+
+            const badge = document.getElementById('report-preview-badge');
+            const summary = document.getElementById('report-preview-summary');
+            if (c.isFinal) {
+                badge.textContent = 'Final report ready';
+                badge.className = 'px-2.5 py-1 rounded-md text-xs font-bold border bg-emerald-50 text-emerald-800 border-emerald-300';
+                summary.textContent = 'All tasks and closure assessments are complete.';
+            } else if (c.allTasksComplete) {
+                badge.textContent = 'Preliminary: closure pending';
+                badge.className = 'px-2.5 py-1 rounded-md text-xs font-bold border bg-indigo-50 text-indigo-800 border-indigo-300';
+                summary.textContent = `100% tasks done; ${c.pendingTargetsCount} target(s) & ${c.pendingRisksCount} risk(s) still need updates.`;
+            } else {
+                badge.textContent = 'Interim draft — INCOMPLETE';
+                badge.className = 'px-2.5 py-1 rounded-md text-xs font-bold border bg-amber-50 text-amber-800 border-amber-300';
+                summary.textContent = `${c.incompleteTasks.length} of ${c.totalTasks} tasks remaining (${c.remainingPct.toFixed(1)}% left).`;
+            }
+
+            const container = document.getElementById('report-preview-container');
+            container.innerHTML = `
+                <div style="flex:1;">${parts.bodyInnerHtml}</div>
+                <table style="width:100%; border-collapse:collapse; border-top:1pt solid #94a3b8; margin-top:18pt; font-family:Calibri,sans-serif; font-size:9pt; color:#475569;">
+                    <tr>
+                        <td style="padding-top:3pt; text-align:left; font-size:9pt;"><b>${parts.footerTitle}</b></td>
+                        <td style="padding-top:3pt; text-align:center; font-size:9pt; font-weight:bold; color:${c.isFinal ? '#047857' : '#b45309'};">${parts.footerSuffix}</td>
+                        <td style="padding-top:3pt; text-align:right; font-size:9pt;">Portrait report preview</td>
+                    </tr>
+                </table>
+            `;
+        }
+
+        function printReportPreview() {
+            if (!projectData) { showToast('Load a project first.', true); return; }
+            switchTab('report');
+            document.body.classList.add('print-report-mode');
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => document.body.classList.remove('print-report-mode'), 500);
+            }, 60);
+        }
+
+        function exportDoc(bypassClosureCheck = false) {
+            if (!projectData) { showToast('Load a project first.', true); return; }
+
+            // Enforce updating inherited targets & risks before issuing the final report
+            const allComplete = baselineTasks.length > 0 && baselineTasks.every(t => t.progress === 100);
+            if (allComplete && !bypassClosureCheck && !isProjectClosureComplete()) {
+                showToast('Please update inherited Targets & Risks before issuing the final report.', true);
+                openProjectClosureModal(true);
+                return;
+            }
+
+            const asOfDayOffset = diffDays(projectData.startDate, asOfInput.value);
+            const parts = buildReportParts(asOfDayOffset);
+
+            const docHTML = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+            <head>
+                <meta charset='utf-8'>
+                <title>${parts.completion.reportLabel} - ${parts.pName}</title>
+                <style>
+                    @page WordSection1 {
+                        size: 595.3pt 841.9pt;
+                        mso-page-orientation: portrait;
+                        margin: 24pt 28pt 36pt 28pt;
+                        mso-footer-margin: 14pt;
+                        mso-footer: f1;
+                    }
+                    div.WordSection1 {
+                        page: WordSection1;
+                        font-family: Calibri, sans-serif;
+                        font-size: 9pt;
+                        color: #0f172a;
+                    }
+                    body, table, td, th, p, div, span, h1, h2 {
+                        font-family: Calibri, sans-serif;
+                        line-height: 1.15;
+                    }
+                    table#hrdftrtbl {
+                        margin: 0in 0in 0in 900in;
+                        width: 1px;
+                        height: 1px;
+                        overflow: hidden;
+                    }
+                    p.MsoFooter, li.MsoFooter, div.MsoFooter {
+                        margin: 0pt;
+                        font-family: Calibri, sans-serif;
+                        font-size: 9pt;
+                        color: #475569;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="WordSection1">
+                    ${parts.bodyInnerHtml}
+
+                    <!-- Repeating Word Page Footer (hidden from inline flow via hrdftrtbl) -->
+                    <table id="hrdftrtbl" border="0" cellspacing="0" cellpadding="0">
+                        <tr>
+                            <td>
+                                <div style="mso-element:footer" id="f1">
+                                    <table style="width:100%; border-collapse:collapse; border-top:1pt solid #94a3b8; font-family:Calibri,sans-serif; font-size:9pt; color:#475569;">
+                                        <tr>
+                                            <td style="padding-top:3pt; text-align:left; font-family:Calibri,sans-serif; font-size:9pt;">
+                                                <b>${parts.footerTitle}</b>${parts.completion.isFinal ? '' : ' &mdash; ' + parts.footerSuffix}
+                                            </td>
+                                            <td style="padding-top:3pt; text-align:right; font-family:Calibri,sans-serif; font-size:9pt;">
+                                                Page <span style="mso-field-code:' PAGE '"></span> of <span style="mso-field-code:' NUMPAGES '"></span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </body>
+            </html>`;
+
+            const blob = new Blob(['\ufeff', docHTML], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            const safeName = (projectData.name || 'project').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            const docSuffix = parts.completion.isFinal ? 'final_report' : 'interim_report';
+            link.download = `${safeName}_${docSuffix}.doc`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            showToast(parts.completion.isFinal ? 'Final MS Word report generated.' : 'Interim MS Word draft generated.');
+        }
+
+        /* Formatted, portrait Word report generated entirely offline. */
+        function xmlText(v) {
+            return String(v===undefined||v===null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+                .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+        }
+        function wordRun(value,{size=20,bold=false,color='263548'}={}) {
+            return `<w:r><w:rPr><w:rFonts w:ascii="Aptos" w:hAnsi="Aptos"/>${bold?'<w:b/>':''}<w:color w:val="${color}"/><w:sz w:val="${size}"/></w:rPr><w:t xml:space="preserve">${xmlText(value)}</w:t></w:r>`;
+        }
+          function wordPara(text,kind='body') {
+              const spec=kind==='title'?{size:38,bold:true,color:'172B3A',before:35,after:65}:
+                  kind==='kicker'?{size:18,bold:true,color:'0F766E',before:15,after:25}:
+                  kind==='section'?{size:23,bold:true,color:'172B3A',before:170,after:65}:
+                  kind==='small'?{size:19,color:'475569',before:0,after:45}:
+                  {size:20,color:'253449',before:0,after:65};
+              const borders=kind==='title'?'':kind==='section'?'<w:pBdr><w:bottom w:val="single" w:sz="5" w:color="0F766E" w:space="3"/></w:pBdr>':'';
+              return `<w:p><w:pPr><w:spacing w:before="${spec.before}" w:after="${spec.after}" w:line="245" w:lineRule="auto"/>${kind==='section'?'<w:keepNext/>':''}${borders}</w:pPr>${wordRun(text,spec)}</w:p>`;
+          }
+          function wordTable(headers,rows,widths,opts={}) {
+              const total=widths.reduce((a,b)=>a+b,0);
+              const grid=widths.map(w=>`<w:gridCol w:w="${w}"/>`).join('');
+              const rowXml=(cells,i)=>{
+                  const header=i===0;
+                  return `<w:tr><w:trPr>${header?'<w:tblHeader w:val="true"/>':'<w:cantSplit/>'}</w:trPr>`+cells.map((value,j)=>{
+                      const align=(opts.numeric||[]).includes(j)?'center':'left';
+                      return `<w:tc><w:tcPr><w:tcW w:w="${widths[j]}" w:type="dxa"/><w:vAlign w:val="center"/><w:tcMar><w:top w:w="48" w:type="dxa"/><w:bottom w:w="48" w:type="dxa"/><w:left w:w="75" w:type="dxa"/><w:right w:w="75" w:type="dxa"/></w:tcMar><w:tcBorders><w:top w:val="single" w:sz="4" w:color="A8B4BF"/><w:bottom w:val="single" w:sz="4" w:color="A8B4BF"/><w:left w:val="single" w:sz="4" w:color="A8B4BF"/><w:right w:val="single" w:sz="4" w:color="A8B4BF"/></w:tcBorders></w:tcPr><w:p><w:pPr><w:jc w:val="${align}"/><w:spacing w:before="0" w:after="0" w:line="230"/></w:pPr>${wordRun(value,{size:header?19:19,bold:header,color:'253449'})}</w:p></w:tc>`;
+                  }).join('')+'</w:tr>';
+              };
+              return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="6" w:color="A8B4BF"/><w:bottom w:val="single" w:sz="6" w:color="A8B4BF"/></w:tblBorders></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${rowXml(headers,0)}${rows.map((r,i)=>rowXml(r,i+1)).join('')}</w:tbl>`;
+          }
+          function wordSpacer() {return '<w:p><w:pPr><w:spacing w:after="50"/></w:pPr></w:p>';}
+          function wordFramedHeader(name,label,meta) {
+              const rule='<w:pBdr><w:top w:val="single" w:sz="15" w:color="172B3A" w:space="7"/><w:bottom w:val="single" w:sz="15" w:color="172B3A" w:space="7"/></w:pBdr>';
+              return `<w:p><w:pPr>${rule}<w:spacing w:before="90" w:after="130"/></w:pPr>${wordRun(label,{size:18,bold:true,color:'0F766E'})}<w:r><w:br/></w:r>${wordRun(name,{size:40,bold:true,color:'172B3A'})}<w:r><w:br/></w:r>${wordRun(meta,{size:18,color:'475569'})}</w:p>`;
+          }
+        function zipWordPackage(entries) {
+            const encoded=new TextEncoder(),parts=[],central=[];let offset=0;
+            const u16=n=>[n&255,(n>>>8)&255];
+            const u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+            const crcOf=bytes=>{
+                let crc=-1;
+                for(const byte of bytes){crc^=byte;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+                return (crc^-1)>>>0;
+            };
+            for(const [name,xml] of Object.entries(entries)) {
+                const n=encoded.encode(name),d=encoded.encode(xml),crc=crcOf(d);
+                const local=new Uint8Array([80,75,3,4,20,0,0,0,0,0,0,0,0,0,...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),0,0]);
+                const cd=new Uint8Array([80,75,1,2,20,0,20,0,0,0,0,0,0,0,0,0,...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(offset)]);
+                parts.push(local,n,d);central.push(cd,n);
+                offset+=local.length+n.length+d.length;
+            }
+            const nfiles=Object.keys(entries).length,clen=central.reduce((n,a)=>n+a.length,0);
+            const end=new Uint8Array([80,75,5,6,0,0,0,0,...u16(nfiles),...u16(nfiles),...u32(clen),...u32(offset),0,0]);
+            return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+        }
+        function exportDocx(bypassClosureCheck=false) {
+            if(!projectData) {showToast('Load a project first.',true);return;}
+            const tasksDone=baselineTasks.length>0 && baselineTasks.every(t=>t.progress===100);
+            if(tasksDone && !bypassClosureCheck && !isProjectClosureComplete()) {openProjectClosureModal(true);return;}
+            const offset=diffDays(projectData.startDate,asOfInput.value), c=getCompletionState();
+            const baseline=Math.ceil(projectDuration),forecast=Math.ceil(forecastDuration);
+            const reportTitle=c.isFinal?'Final project closure report':c.allTasksComplete?'Project closure assessment pending':'Interim progress report';
+            const name=projectData.name||'Untitled project';
+              let content=wordFramedHeader(name,reportTitle,`Version ${projectData.version||'1'}   |   As-of ${asOfInput.value}`);
+              const team=Array.isArray(projectData.team)?projectData.team.join(', '):(projectData.team||'');
+              content+=wordPara('Project leadership','section');
+              content+=wordTable(['Role','Name / members'],[['Project manager',projectData.manager||'Not specified'],['Project sponsor',projectData.sponsor||'Not specified'],['Core team',team||'Not specified']],[2300,7700]);
+            content+=wordSpacer()+wordPara('Project overview','section');
+            content+=wordTable(['Metric','Value','Metric','Value'],[
+                ['Completion',c.pct.toFixed(1)+'%','Tasks completed',c.completedCount+' / '+c.totalTasks],
+                ['Baseline finish',addDaysToDateStr(projectData.startDate,baseline),'Forecast finish',addDaysToDateStr(projectData.startDate,forecast)],
+                ['Baseline duration',baseline+' days','Projected delay',Math.max(0,forecast-baseline)+' days'],
+                ['Start date',projectData.startDate,'Target date',projectData.targetDate||'Not defined']
+            ],[2100,2900,2100,2900]);
+            content+=wordPara('Task execution','section');
+            content+=wordTable(['ID','Task','Dur.','Done','Closed','Status'],baselineTasks.map(t=>[
+                t.id,t.name,String(t.dur)+' d',t.progress+'%',t.actualFinishDate||'–',getStatus(t,offset).label
+            ]),[650,3420,800,900,1450,2780],{numeric:[0,2,3,4]});
+            const records=baselineTasks.filter(t=>t.closureText&&t.closureText.trim());
+            content+=wordPara('Progress and closure records','section');
+            if(records.length) for(const t of records) {
+                content+=wordPara(`[${t.id}] ${t.name}`,'kicker');
+                content+=wordPara(t.closureText);
+            } else content+=wordPara('No progress notes recorded.','small');
+            content+=wordPara('Targets and attainment','section');
+            if(Array.isArray(projectData.targets)&&projectData.targets.length) {
+                content+=wordTable(['Target','Goal','Actual','Status'],projectData.targets.map((t,i)=>{
+                    const a=projectData.projectClosure?.targetUpdates?.[i]||{};
+                    return [t.definition||'',(t.level??'')+' '+(t.metric||''),a.actualLevel||'–',a.status||'Pending'];
+                }),[3500,1800,1800,2900]);
+                for(let i=0;i<projectData.targets.length;i++){
+                    const u=projectData.projectClosure?.targetUpdates?.[i];
+                    if(u?.note)content+=wordPara(`${projectData.targets[i].definition}: ${u.note}`,'small');
+                }
+            } else content+=wordPara(typeof projectData.targets==='string'?projectData.targets:'No targets defined.');
+            content+=wordPara('Risks and mitigation','section');
+            if(Array.isArray(projectData.risks)&&projectData.risks.length) {
+                content+=wordTable(['Risk','Planned mitigation','Outcome'],projectData.risks.map((r,i)=>{
+                    const u=projectData.projectClosure?.riskUpdates?.[i]||{};
+                    return [r.risk||'',r.mitigation||'',u.outcome||'Pending'];
+                }),[3850,3850,2300]);
+                for(let i=0;i<projectData.risks.length;i++){
+                    const u=projectData.projectClosure?.riskUpdates?.[i];
+                    if(u?.note)content+=wordPara(`${projectData.risks[i].risk}: ${u.note}`,'small');
+                }
+            } else content+=wordPara(typeof projectData.risks==='string'?projectData.risks:'No risks defined.');
+            content+=wordPara('Review and sign-off','section');
+            content+=wordTable(['Project manager','Project sponsor'],[[projectData.manager||'________________',projectData.sponsor||'________________']],[5000,5000]);
+            content+=wordPara('Signature: ____________________      Date: ____________________','small');
+            const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${content}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="980" w:right="900" w:bottom="1070" w:left="900" w:header="420" w:footer="440" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+            const footer=`<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="8" w:color="0F766E"/></w:pBdr><w:jc w:val="right"/></w:pPr>${wordRun(name+'  |  '+(c.isFinal?'Final':'Interim')+'  |  Page ',{size:16,color:'64748B'})}<w:fldSimple w:instr="PAGE"/></w:p></w:ftr>`;
+            const entries={
+                '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>',
+                '_rels/.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+                'word/_rels/document.xml.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>',
+                'word/document.xml':doc,
+                'word/footer1.xml':footer
+            };
+            try {
+                const stem=name.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+                downloadProjectBlob(zipWordPackage(entries),stem+(c.isFinal?'_final':'_interim')+'_report.docx');
+                showToast('Formatted portrait .docx report downloaded.');
+            } catch(err) {showToast('DOCX export failed: '+err.message,true);}
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

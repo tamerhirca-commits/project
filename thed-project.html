@@ -1,0 +1,3251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>thed project</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --text-main: #334155;
+            --accent-main: #4f46e5;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .cli-btn {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            color: #475569;
+            font-weight: 600;
+            transition: all 0.2s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            cursor: pointer;
+        }
+        .cli-btn:hover { background-color: #f8fafc; border-color: #94a3b8; color: #1e293b; }
+        .cli-input { border: 1px solid #cbd5e1; border-radius: 4px; outline: none; }
+        .cli-input:focus { border-color: var(--accent-main); box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12); }
+
+        .tab-btn {
+            border: 1px solid transparent;
+            border-bottom: none;
+            background: transparent;
+            margin-bottom: -1px;
+            border-radius: 8px 8px 0 0;
+            padding: 0.7rem 1.35rem;
+            color: #475569;
+            transition: all 0.2s ease-in-out;
+            font-size: 0.82rem;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tab-btn:hover { background-color: #cbd5e1; color: #1e293b; }
+        .tab-btn.active {
+            background-color: #ffffff;
+            border-color: #cbd5e1;
+            border-bottom: 1px solid #ffffff;
+            color: #0f172a;
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: #ffffff;
+            min-width: 260px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.12);
+            z-index: 50;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+        .dropdown:hover .dropdown-content,
+        .dropdown:focus-within .dropdown-content {
+            display: block;
+        }
+
+        /* Click-to-open Crashing Popover (stays open until Approved or Cancelled) */
+        .crash-popover {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 4px);
+            background-color: #ffffff;
+            width: 300px;
+            box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.18), 0 4px 10px -2px rgba(15, 23, 42, 0.08);
+            z-index: 60;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+        }
+        .crash-popover.open {
+            display: block;
+        }
+
+        .gantt-grid {
+            background-image: linear-gradient(to right, #e2e8f0 1px, transparent 1px);
+        }
+
+        /* Floating Tooltip for Professional Gantt */
+        #gantt-tooltip {
+            position: fixed;
+            z-index: 2500;
+            pointer-events: none;
+            background: rgba(15, 23, 42, 0.95);
+            color: #f8fafc;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.45;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.25);
+            max-width: 280px;
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 0.12s ease, transform 0.12s ease;
+        }
+        #gantt-tooltip.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #toast-box {
+            position: fixed; bottom: 20px; right: 20px; z-index: 3000;
+            background-color: #1e293b; color: #ffffff; padding: 12px 24px;
+            border-radius: 6px; font-weight: 600; font-size: 0.875rem;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(100px); opacity: 0; pointer-events: none;
+        }
+
+        /* html2canvas Export Mode */
+        body.export-mode * {
+            overflow: visible !important;
+        }
+        body.export-mode .truncate {
+            white-space: normal !important;
+            word-wrap: break-word !important;
+        }
+        body.export-mode #usage-scroll-container,
+        body.export-mode #view-pert,
+        body.export-mode #gantt-export-root {
+            height: auto !important;
+        }
+        body.export-mode #gantt-body,
+        body.export-mode #usage-body {
+            overflow: visible !important;
+        }
+
+        /* Portrait Print Stylesheet */
+        @page {
+            size: A4 portrait;
+            margin: 12mm;
+        }
+        @media print {
+            body {
+                height: auto !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            main {
+                overflow: visible !important;
+                display: block !important;
+                background: #ffffff !important;
+            }
+            #view-project {
+                display: block !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+            .print-only-block {
+                display: block !important;
+            }
+        }
+        .print-only-block {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <header class="p-4 border-b border-slate-300 flex flex-col md:flex-row justify-between items-start md:items-center bg-white shadow-sm z-20 gap-4 no-print">
+        <div class="flex-1 w-full md:w-auto overflow-hidden">
+            <h1 id="header-project-name" class="text-2xl font-bold text-slate-800 truncate w-full">Untitled Project</h1>
+            <div class="flex items-center gap-4 mt-1 flex-wrap">
+                <span id="header-project-version" class="text-xs font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded" title="Project Version (Primary_Secondary)">v1_00</span>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-400 tracking-wider">START DATE:</span>
+                    <span id="header-project-start" class="text-sm font-semibold text-slate-600">-</span>
+                </div>
+                <span id="cycle-warning-badge" class="hidden text-xs font-bold bg-rose-100 text-rose-700 border border-rose-300 px-2 py-0.5 rounded">⚠ CIRCULAR DEPENDENCY DETECTED</span>
+                <span id="autosave-status" class="text-xs text-slate-400 font-medium"></span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+            <button type="button" onclick="newBlankProject()" class="cli-btn px-4 py-2 text-sm border-rose-200 bg-white text-rose-700 hover:bg-rose-50" title="Start a blank project; clears the current browser workspace">New / blank</button>
+            <button onclick="runWizard()" class="cli-btn px-4 py-2 text-sm border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100" title="Analyze Schedule for Resource Conflicts, Crashing & Fast-Tracking">
+                🪄 WIZARD
+            </button>
+            <button onclick="printReport()" class="cli-btn px-4 py-2 text-sm" title="Print Portrait Project View">
+                🖨️ PRINT
+            </button>
+            <button onclick="showSaveModal()" class="cli-btn px-4 py-2 text-sm border-teal-300 bg-teal-50 text-teal-700 hover:bg-teal-100 shadow-sm" title="Export JSON, JPG, CSV, or Executive Portrait Report (DOC)">
+                💾 SAVE / EXPORT
+            </button>
+            <button onclick="document.getElementById('file-input').click()" class="cli-btn px-4 py-2 text-sm bg-slate-800 text-white border-slate-800 hover:bg-slate-700 hover:text-white" title="Load Project JSON File">
+                📂 LOAD
+            </button>
+            <input type="file" id="file-input" accept=".json" style="display:none;" onchange="handleFileUpload(event)">
+        </div>
+    </header>
+
+    <main class="flex-1 overflow-hidden flex flex-col bg-slate-50">
+        <div class="flex border-b border-slate-300 bg-slate-200 px-4 pt-2 flex-wrap no-print">
+            <button class="tab-btn active" data-tab="project" onclick="switchTab('project')">PROJECT</button>
+            <button class="tab-btn" data-tab="resources-def" onclick="switchTab('resources-def')">RESOURCES</button>
+            <button class="tab-btn" data-tab="tasks" onclick="switchTab('tasks')">ASSIGNMENT</button>
+            <button class="tab-btn" data-tab="gantt" onclick="switchTab('gantt')">GANTT CHART</button>
+            <button class="tab-btn" data-tab="pert" onclick="switchTab('pert')">PERT NETWORK</button>
+            <button class="tab-btn" data-tab="resource-usage" onclick="switchTab('resource-usage')">RESOURCE USAGE</button>
+        </div>
+
+        <!-- TAB 1: PROJECT CHARTER -->
+        <div id="view-project" class="flex-1 overflow-auto bg-slate-50 p-6">
+            <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden print:shadow-none print:border-none">
+                <div class="p-6 border-b border-slate-100 bg-slate-50 flex justify-between items-center no-print">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-700">Project Charter &amp; Scope</h2>
+                        <p class="text-sm text-slate-500">Define high-level parameters, version control, and objectives.</p>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="md:col-span-3">
+                            <label class="block text-xs font-bold mb-2 text-slate-500 tracking-wide">PROJECT NAME</label>
+                            <input type="text" id="def-name" class="w-full cli-input p-3 text-lg font-semibold" placeholder="Enter Project Name">
+                        </div>
+                        <div class="md:col-span-1">
+                            <label class="block text-xs font-bold mb-2 text-slate-500 tracking-wide" title="Primary version is user-assigned; secondary version increments automatically on each JSON save">VERSION</label>
+                            <div class="flex items-center justify-center gap-1 cli-input px-2.5 h-[54px] bg-slate-50">
+                                <input type="number" id="def-ver-major" min="0" step="1" value="1" class="w-14 bg-white border border-slate-300 rounded px-2 py-1 text-base font-mono font-bold text-indigo-700 text-center outline-none focus:border-indigo-500" title="Primary Version (User-assigned)">
+                                <span class="font-mono font-bold text-slate-400 text-lg">_</span>
+                                <span id="def-ver-minor" class="font-mono font-bold text-slate-600 text-base px-2 py-1 bg-slate-200/70 rounded select-none" title="Secondary Version (Auto-increments on JSON save)">00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold mb-2 text-slate-500 tracking-wide">START DATE</label>
+                            <input type="date" id="def-start" class="w-full cli-input p-2.5 text-sm h-[46px]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-2 text-slate-500 tracking-wide">TARGET DATE</label>
+                            <input type="date" id="def-target" class="w-full cli-input p-2.5 text-sm bg-white h-[46px]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-2 text-slate-500 tracking-wide">CALC DURATION</label>
+                            <div id="def-duration" class="w-full border border-teal-200 bg-teal-50 px-3 rounded font-bold text-teal-700 flex items-center h-[46px] shadow-sm text-sm">0 DAYS</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-2 text-slate-500 tracking-wide">TARGET BUDGET ($)</label>
+                            <input type="number" id="def-budget" min="0" step="100" placeholder="e.g. 50000" class="w-full cli-input p-2.5 text-sm font-mono font-semibold bg-white h-[46px]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-2 text-slate-500 tracking-wide">ESTIMATED COST</label>
+                            <div id="def-cost" class="w-full border border-indigo-200 bg-indigo-50 px-3 rounded font-bold text-indigo-700 flex items-center justify-between h-[46px] shadow-sm text-sm">$0.00</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 p-4 rounded border border-slate-200">
+                        <div>
+                            <label class="block text-xs font-bold mb-2 text-slate-500 tracking-wide">PROJECT MANAGER / LEADER</label>
+                            <input type="text" id="def-manager" class="w-full cli-input p-2.5 text-sm" placeholder="Name">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-2 text-slate-500 tracking-wide">PROJECT SPONSOR</label>
+                            <input type="text" id="def-sponsor" class="w-full cli-input p-2.5 text-sm" placeholder="Name">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold mb-2 text-slate-500 tracking-wide">CORE TEAM MEMBERS (MAX 3)</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <input type="text" id="def-team-1" class="w-full cli-input p-2.5 text-sm" placeholder="Member 1">
+                                <input type="text" id="def-team-2" class="w-full cli-input p-2.5 text-sm" placeholder="Member 2">
+                                <input type="text" id="def-team-3" class="w-full cli-input p-2.5 text-sm" placeholder="Member 3">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Structured Project Targets -->
+                    <div class="border border-slate-200 rounded-lg overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                            <div>
+                                <h3 class="text-xs font-bold text-slate-600 tracking-wider uppercase">Project Targets &amp; Success Metrics</h3>
+                                <p class="text-[11px] text-slate-400">Define each target, how it is measured, and the required level.</p>
+                            </div>
+                            <button type="button" onclick="addProjectTarget()" class="cli-btn px-3 py-1 text-xs text-indigo-600 border-indigo-200 bg-indigo-50 hover:bg-indigo-100 no-print">+ ADD TARGET</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm border-collapse">
+                                <thead class="bg-slate-100/70 text-[11px] text-slate-500 uppercase">
+                                    <tr class="border-b border-slate-200">
+                                        <th class="p-2.5 text-left font-bold w-5/12">Target Definition</th>
+                                        <th class="p-2.5 text-left font-bold w-4/12">Target Metrics</th>
+                                        <th class="p-2.5 text-left font-bold w-3/12">Target Levels</th>
+                                        <th class="p-2.5 text-center font-bold w-10 no-print">DEL</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="targets-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Structured Project Risks & Mitigation -->
+                    <div class="border border-slate-200 rounded-lg overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                            <div>
+                                <h3 class="text-xs font-bold text-slate-600 tracking-wider uppercase">Project Risks &amp; Mitigation / Contingency</h3>
+                                <p class="text-[11px] text-slate-400">Document identified risks alongside mitigation or contingency plans.</p>
+                            </div>
+                            <button type="button" onclick="addProjectRisk()" class="cli-btn px-3 py-1 text-xs text-rose-600 border-rose-200 bg-rose-50 hover:bg-rose-100 no-print">+ ADD RISK</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm border-collapse">
+                                <thead class="bg-slate-100/70 text-[11px] text-slate-500 uppercase">
+                                    <tr class="border-b border-slate-200">
+                                        <th class="p-2.5 text-left font-bold w-5/12">Risk Definition</th>
+                                        <th class="p-2.5 text-left font-bold w-7/12">Mitigation / Contingency Plan</th>
+                                        <th class="p-2.5 text-center font-bold w-10 no-print">DEL</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="risks-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Print-only embedded visual summary -->
+                    <div id="print-charts-container" class="print-only-block pt-4 border-t border-slate-300 space-y-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: RESOURCE POOL -->
+        <div id="view-resources-def" class="flex-1 overflow-auto hidden bg-slate-50 p-6 no-print">
+            <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden flex flex-col h-full">
+                <div class="p-6 border-b border-slate-100 bg-slate-50">
+                    <h2 class="text-lg font-bold text-slate-700 mb-4">Resource Pool Setup</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <input type="text" id="res-id" placeholder="ID (e.g., MNG)" class="w-28 cli-input p-2 text-sm uppercase">
+                        <input type="text" id="res-name" placeholder="Full Name or Role" class="flex-1 min-w-[160px] cli-input p-2 text-sm">
+                        <input type="number" id="res-max" placeholder="Max Units" min="0.1" step="0.1" class="w-28 cli-input p-2 text-sm">
+                        <input type="number" id="res-cost" placeholder="Cost/Day" min="0" step="1" class="w-32 cli-input p-2 text-sm">
+                        <button onclick="addResource()" class="bg-indigo-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-indigo-700 transition cursor-pointer">ADD</button>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-auto p-4">
+                    <table class="w-full text-sm border-collapse text-left">
+                        <thead class="sticky top-0 bg-white shadow-sm z-10">
+                            <tr class="border-b border-slate-200">
+                                <th class="p-2 font-bold text-slate-500">RESOURCE ID</th>
+                                <th class="p-2 font-bold text-slate-500">NAME (EDITABLE)</th>
+                                <th class="p-2 font-bold text-slate-500 text-center">MAX UNITS (EDITABLE)</th>
+                                <th class="p-2 font-bold text-slate-500 text-right">COST/DAY (EDITABLE)</th>
+                                <th class="p-2 font-bold text-slate-500 text-right w-16">DEL</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resource-table" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: TASK ASSIGNMENT & CRASHING -->
+        <div id="view-tasks" class="flex-1 overflow-auto hidden bg-white flex-col relative no-print">
+            <div class="flex-1 overflow-visible p-4 relative" style="min-height: 800px;">
+                <table class="w-full text-sm border-collapse" id="task-table">
+                    <thead class="sticky top-0 z-20 bg-slate-100 shadow-sm">
+                        <tr>
+                            <th class="p-3 text-left font-bold text-slate-500 w-24 cursor-pointer hover:text-indigo-600 transition" onclick="sortTasksById()" title="Sort tasks by ID">ID ↕</th>
+                            <th class="p-3 text-left font-bold text-slate-500">TASK NAME</th>
+                            <th class="p-3 text-left font-bold text-slate-500 w-24">DURATION</th>
+                            <th class="p-3 text-left font-bold text-slate-500 w-56">PREDECESSORS</th>
+                            <th class="p-3 text-left font-bold text-slate-500 w-56">RESOURCES</th>
+                            <th class="p-3 text-left font-bold text-slate-500 w-44" title="Define whether task can be accelerated with extra resources and at what daily cost">CRASHING</th>
+                            <th class="p-3 text-center font-bold text-slate-500 w-16">DEL</th>
+                        </tr>
+                    </thead>
+                    <tbody id="task-table-body" class="divide-y divide-slate-100"></tbody>
+                </table>
+                <div class="mt-4 pb-16 text-center">
+                    <button onclick="addTaskRow()" class="cli-btn px-6 py-2 text-sm text-indigo-600 border-indigo-200 bg-indigo-50 hover:bg-indigo-100">
+                        + ADD TASK
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: PROFESSIONAL GANTT CHART -->
+        <div id="view-gantt" class="flex-1 overflow-hidden hidden bg-white flex flex-col relative no-print">
+            <!-- Gantt Toolbar -->
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 z-30 shadow-sm">
+                <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-600">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-rose-500 inline-block"></span>Critical</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-indigo-500 inline-block"></span>Non-Critical</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rotate-45 bg-amber-500 inline-block"></span>Milestone</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-2 rounded-sm bg-indigo-200/80 border border-indigo-300 inline-block"></span>Float</span>
+                    <span class="flex items-center gap-1.5"><span class="w-0.5 h-3.5 bg-emerald-500 inline-block"></span>Today</span>
+                    <span class="flex items-center gap-1.5"><span class="w-0.5 h-3.5 border-l-2 border-dashed border-rose-500 inline-block"></span>Target</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-4">
+                    <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+                        <input type="checkbox" id="gantt-opt-arrows" checked onchange="renderGantt()" class="accent-indigo-600">
+                        Arrows
+                    </label>
+                    <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+                        <input type="checkbox" id="gantt-opt-float" checked onchange="renderGantt()" class="accent-indigo-600">
+                        Float
+                    </label>
+                    <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+                        <input type="checkbox" id="gantt-opt-weekends" checked onchange="renderGantt()" class="accent-indigo-600">
+                        Weekends
+                    </label>
+                    <div class="bg-white border border-slate-200 px-3 py-1 rounded shadow-sm flex items-center gap-2">
+                        <span class="text-[11px] font-bold text-slate-500 tracking-wider">SCALE</span>
+                        <input type="range" id="gantt-zoom" min="8" max="100" value="50" oninput="updateGanttZoom(this.value)" class="w-24 accent-indigo-600 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Split Gantt Viewport (Pinned Left Sidebar + Scrollable Timeline) -->
+            <div id="gantt-export-root" class="flex-1 flex overflow-hidden relative bg-white">
+                <!-- Pinned Sidebar -->
+                <div id="gantt-sidebar-wrap" class="w-64 flex-none border-r border-slate-300 bg-white flex flex-col z-20 shadow-[2px_0_6px_rgba(0,0,0,0.04)]">
+                    <div class="h-12 flex-none border-b border-slate-200 bg-slate-100 px-3 flex items-center justify-between text-[11px] font-bold text-slate-500 tracking-wider">
+                        <span>TASK</span>
+                        <span>DUR</span>
+                    </div>
+                    <div id="gantt-sidebar-body" class="flex-1 overflow-hidden relative bg-white"></div>
+                </div>
+
+                <!-- Scrollable Timeline -->
+                <div id="gantt-scroll-area" class="flex-1 overflow-auto relative">
+                    <div id="gantt-container" class="relative min-w-max">
+                        <div id="gantt-header" class="flex h-12 border-b border-slate-200 sticky top-0 bg-slate-50 z-20 shadow-sm"></div>
+                        <div id="gantt-body" class="relative gantt-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: PERT NETWORK -->
+        <div id="view-pert" class="flex-1 overflow-auto hidden bg-slate-50 flex-col p-4 relative no-print">
+            <canvas id="pert-canvas" class="bg-white border border-slate-200 shadow-sm rounded flex-none"></canvas>
+            <div id="pert-matrix" class="mt-4 border-t border-slate-300 pt-4 flex gap-4 overflow-x-auto pb-8 flex-none min-h-[150px]"></div>
+        </div>
+
+        <!-- TAB 6: RESOURCE USAGE -->
+        <div id="view-resource-usage" class="flex-1 overflow-auto hidden bg-white relative no-print">
+            <div class="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center sticky left-0 top-0 z-30 shadow-sm w-full min-w-max">
+                <div class="flex items-center gap-4">
+                    <label class="text-sm font-bold text-slate-500">SELECT RESOURCE:</label>
+                    <select id="usage-resource-select" onchange="renderResourceUsage()" class="cli-input p-2 text-sm font-bold min-w-[250px]">
+                        <option value="ALL">-- ALL RESOURCES (STACKED) --</option>
+                    </select>
+                    <div class="text-xs text-slate-500 italic">Bars in red indicate overallocation based on defined Max Units.</div>
+                </div>
+                <div class="bg-white/90 backdrop-blur border border-slate-200 px-3 py-1.5 rounded shadow-sm flex items-center gap-3 ml-4">
+                    <span class="text-xs font-bold text-slate-500 tracking-wider">SCALE</span>
+                    <input type="range" id="usage-zoom" min="8" max="100" value="50" oninput="updateUsageZoom(this.value)" class="w-24 accent-indigo-600 cursor-pointer">
+                </div>
+            </div>
+
+            <div id="usage-scroll-container" class="relative min-w-max h-full">
+                <div id="usage-header" class="flex h-12 border-b border-slate-200 sticky top-0 bg-slate-50 z-20 shadow-sm"></div>
+                <div id="usage-body" class="relative gantt-grid" style="min-height: 400px; height: calc(100% - 5rem);">
+                    <canvas id="usage-canvas" class="absolute top-0 left-0"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Floating Gantt Tooltip -->
+    <div id="gantt-tooltip"></div>
+
+    <!-- Toast Notification -->
+    <div id="toast-box">Notification</div>
+
+    <!-- Advisory Schedule Wizard Modal -->
+    <div id="wizard-modal" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center z-[2000] p-4 no-print">
+        <div class="bg-white rounded-xl w-full max-w-3xl max-h-[88vh] shadow-2xl flex flex-col overflow-hidden border border-slate-200">
+            <div class="px-6 py-4 bg-indigo-50 border-b border-indigo-100 flex justify-between items-center">
+                <div>
+                    <h3 class="text-lg font-bold text-indigo-900">🪄 Schedule &amp; Resource Advisory Wizard</h3>
+                    <p class="text-xs text-indigo-700/80">Read-only professional diagnostics for resource leveling, least-cost crashing, and fast-tracking.</p>
+                </div>
+                <button onclick="document.getElementById('wizard-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2 cursor-pointer">✕</button>
+            </div>
+            <div id="wizard-content" class="p-6 overflow-y-auto space-y-5 text-sm text-slate-700"></div>
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="document.getElementById('wizard-modal').classList.add('hidden')" class="px-5 py-2 text-sm font-bold bg-slate-800 text-white rounded-md hover:bg-slate-700 transition cursor-pointer">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Save / Export Modal -->
+    <div id="save-modal" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center z-[2000] p-4 no-print">
+        <div class="bg-white rounded-xl p-6 w-full max-w-sm shadow-2xl text-center border border-slate-200">
+            <h3 class="text-lg font-bold text-slate-800 mb-4">Export &amp; Save Options</h3>
+            <div class="space-y-3">
+                <button onclick="executeSave('json')" class="w-full px-4 py-3 bg-teal-600 text-white font-bold rounded-lg hover:bg-teal-700 transition shadow-sm cursor-pointer">
+                    💾 Save Project Data (JSON)
+                </button>
+                <button onclick="exportJPG()" class="w-full px-4 py-3 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 transition shadow-sm cursor-pointer" title="Exports the currently visible chart to JPG">
+                    📸 Export Active Chart (JPG)
+                </button>
+                <button onclick="exportCharterDocx()" class="w-full px-4 py-3 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition shadow-sm cursor-pointer">
+                    📄 Project Charter — Formatted DOCX
+                </button>
+                <button onclick="executeSave('csv')" class="w-full px-4 py-3 bg-slate-100 text-slate-700 border border-slate-300 font-bold rounded-lg hover:bg-slate-200 transition cursor-pointer">
+                    📊 Export Tasks &amp; Crashing (CSV)
+                </button>
+            </div>
+            <button onclick="closeSaveModal()" class="mt-6 text-sm text-slate-400 hover:text-slate-600 font-bold underline cursor-pointer">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================================
+           STATE, CONSTANTS & CACHED DOM REFERENCES
+        ============================================================================ */
+        const AUTOSAVE_KEY = 'thed_project_autosave_v2';
+        const EPS = 1e-6;
+        const MAX_CANVAS_DIM = 16000;
+
+        let tasks = [];
+        let resources = [];
+        let projectTargets = [];
+        let projectRisks = [];
+        let versionHistory = [];
+        let taskMap = new Map();
+        let resourceMap = new Map();
+        let calculatedTasks = {};
+
+        let projectDuration = 0;
+        let totalProjectCost = 0;
+        let hasCycle = false;
+        let scheduleDirty = true;
+
+        let versionMajor = 1;
+        let versionMinor = 0;
+        let activeTabId = 'project';
+        let isSortedAsc = false;
+        let openCrashTaskId = null;
+
+        let ganttZoom = 50;
+        let usageZoom = 50;
+        let ganttZoomRAF = null;
+        let usageZoomRAF = null;
+        let toastTimeout = null;
+        let autosaveTimeout = null;
+
+        const dom = {
+            defName: document.getElementById('def-name'),
+            defVerMajor: document.getElementById('def-ver-major'),
+            defVerMinor: document.getElementById('def-ver-minor'),
+            defStart: document.getElementById('def-start'),
+            defTarget: document.getElementById('def-target'),
+            defBudget: document.getElementById('def-budget'),
+            defManager: document.getElementById('def-manager'),
+            defSponsor: document.getElementById('def-sponsor'),
+            defTeam1: document.getElementById('def-team-1'),
+            defTeam2: document.getElementById('def-team-2'),
+            defTeam3: document.getElementById('def-team-3'),
+            targetsTableBody: document.getElementById('targets-table-body'),
+            risksTableBody: document.getElementById('risks-table-body'),
+            headerName: document.getElementById('header-project-name'),
+            headerVersion: document.getElementById('header-project-version'),
+            headerStart: document.getElementById('header-project-start'),
+            headerDur: document.getElementById('def-duration'),
+            headerCost: document.getElementById('def-cost'),
+            cycleBadge: document.getElementById('cycle-warning-badge'),
+            autosaveStatus: document.getElementById('autosave-status'),
+            taskTableBody: document.getElementById('task-table-body'),
+            resourceTable: document.getElementById('resource-table'),
+            ganttTooltip: document.getElementById('gantt-tooltip')
+        };
+
+        /* ============================================================================
+           UTILITIES: ESCAPING, DATES, MATH, VERSIONING & TOASTS
+        ============================================================================ */
+        function escapeHTML(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeCSV(val) {
+            const str = String(val ?? '');
+            return `"${str.replace(/"/g, '""')}"`;
+        }
+
+        function roundNum(n) {
+            return Math.round((Number(n) || 0) * 1000) / 1000;
+        }
+
+        function isZero(n) {
+            return Math.abs(n) < EPS;
+        }
+
+        /** Parses YYYY-MM-DD in local time (prevents UTC midnight date-shift). */
+        function parseISODateLocal(dateStr) {
+            if (!dateStr || typeof dateStr !== 'string') {
+                const now = new Date();
+                return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            }
+            const parts = dateStr.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) {
+                const now = new Date();
+                return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            }
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function toISODateLocal(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function addDays(baseDate, offsetDays) {
+            const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+            d.setDate(d.getDate() + Math.round(offsetDays));
+            return d;
+        }
+
+        function diffDays(dateA, dateB) {
+            const msA = Date.UTC(dateA.getFullYear(), dateA.getMonth(), dateA.getDate());
+            const msB = Date.UTC(dateB.getFullYear(), dateB.getMonth(), dateB.getDate());
+            return Math.round((msB - msA) / 86400000);
+        }
+
+        function getVersionString() {
+            return `${versionMajor}_${String(versionMinor).padStart(2, '0')}`;
+        }
+
+        function syncVersionUI() {
+            const minorStr = String(versionMinor).padStart(2, '0');
+            if (dom.defVerMajor) dom.defVerMajor.value = versionMajor;
+            if (dom.defVerMinor) dom.defVerMinor.textContent = minorStr;
+            if (dom.headerVersion) dom.headerVersion.textContent = `v${versionMajor}_${minorStr}`;
+        }
+
+        function recordMajorVersion(major, note = 'Major baseline updated') {
+            const existing = versionHistory.find(v => v.major === major);
+            const todayStr = toISODateLocal(new Date());
+            if (existing) {
+                existing.date = todayStr;
+                if (note) existing.note = note;
+            } else {
+                versionHistory.push({ major, version: `${major}_00`, date: todayStr, note });
+                versionHistory.sort((a, b) => a.major - b.major);
+            }
+        }
+
+        function updateBudgetIndicator() {
+            const rawBudget = parseFloat(dom.defBudget.value);
+            const hasBudget = !isNaN(rawBudget) && rawBudget > 0;
+            const overBudget = hasBudget && totalProjectCost > rawBudget + EPS;
+            dom.headerCost.classList.toggle('border-rose-300', overBudget);
+            dom.headerCost.classList.toggle('bg-rose-50', overBudget);
+            dom.headerCost.classList.toggle('text-rose-700', overBudget);
+            dom.headerCost.classList.toggle('border-indigo-200', !overBudget);
+            dom.headerCost.classList.toggle('bg-indigo-50', !overBudget);
+            dom.headerCost.classList.toggle('text-indigo-700', !overBudget);
+            dom.headerCost.title = overBudget
+                ? `Over Target Budget by $${roundNum(totalProjectCost - rawBudget).toLocaleString()}`
+                : 'Total Estimated Resource Cost';
+        }
+
+        function syncHeader() {
+            dom.headerName.textContent = dom.defName.value || 'Untitled Project';
+            dom.headerStart.textContent = dom.defStart.value || '-';
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast-box');
+            t.textContent = msg;
+            t.style.transform = 'translateY(0)';
+            t.style.opacity = '1';
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                t.style.transform = 'translateY(100px)';
+                t.style.opacity = '0';
+            }, 2600);
+        }
+
+        function rebuildIndexes() {
+            taskMap.clear();
+            for (const t of tasks) taskMap.set(t.id, t);
+            resourceMap.clear();
+            for (const r of resources) resourceMap.set(r.id, r);
+        }
+
+        function markDirty() {
+            scheduleDirty = true;
+            scheduleAutosave();
+        }
+
+        /* ============================================================================
+           AUTOSAVE (LOCAL STORAGE)
+        ============================================================================ */
+        function scheduleAutosave() {
+            if (autosaveTimeout) clearTimeout(autosaveTimeout);
+            autosaveTimeout = setTimeout(() => {
+                try {
+                    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(getProjectDataObj()));
+                    dom.autosaveStatus.textContent = 'Saved locally';
+                } catch (e) {
+                    // Ignore storage quota or private mode errors
+                }
+            }, 400);
+        }
+
+        function newBlankProject() {
+            const ok = window.confirm('Start a blank project? All current unsaved project information and the local autosave will be removed. Export your project first if you want to keep it.');
+            if (!ok) return;
+            if (autosaveTimeout) { clearTimeout(autosaveTimeout); autosaveTimeout = null; }
+            try { localStorage.removeItem(AUTOSAVE_KEY); }
+            catch (e) { showToast('Unable to clear browser autosave. Check browser storage permissions.'); return; }
+            window.location.reload();
+        }
+
+        function restoreAutosave() {
+            try {
+                const raw = localStorage.getItem(AUTOSAVE_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                applyProjectData(parsed);
+                dom.autosaveStatus.textContent = 'Restored session';
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        /* ============================================================================
+           INITIALIZATION & EVENT DELEGATION
+        ============================================================================ */
+        window.addEventListener('DOMContentLoaded', () => {
+            // Charter input listeners
+            const charterFields = [
+                dom.defName, dom.defStart, dom.defTarget, dom.defBudget,
+                dom.defManager, dom.defSponsor, dom.defTeam1, dom.defTeam2, dom.defTeam3
+            ];
+            charterFields.forEach(el => {
+                el.addEventListener('input', () => {
+                    if (el === dom.defName) syncHeader();
+                    if (el === dom.defBudget) updateBudgetIndicator();
+                    scheduleAutosave();
+                });
+                if (el === dom.defStart) {
+                    el.addEventListener('change', () => {
+                        syncHeader();
+                        markDirty();
+                        calculateSchedule();
+                    });
+                }
+                if (el === dom.defTarget) {
+                    el.addEventListener('change', () => {
+                        scheduleAutosave();
+                        if (activeTabId === 'gantt') renderGantt();
+                    });
+                }
+            });
+
+            // Primary version is user-assignable; changing it resets minor counter to 00 & logs major history
+            dom.defVerMajor.addEventListener('change', () => {
+                const parsed = parseInt(dom.defVerMajor.value, 10);
+                const nextMajor = (!isNaN(parsed) && parsed >= 0) ? parsed : versionMajor;
+                if (nextMajor !== versionMajor) {
+                    versionMajor = nextMajor;
+                    versionMinor = 0;
+                    recordMajorVersion(versionMajor, `Major version ${versionMajor}_00 assigned`);
+                    syncVersionUI();
+                    scheduleAutosave();
+                    showToast(`Version updated to v${getVersionString()}.`);
+                } else {
+                    syncVersionUI();
+                }
+            });
+
+            // Delegated events for Project Targets Table
+            dom.targetsTableBody.addEventListener('input', (e) => {
+                const idx = Number(e.target.dataset.targetIdx);
+                const field = e.target.dataset.field;
+                if (isNaN(idx) || !field || !projectTargets[idx]) return;
+                projectTargets[idx][field] = e.target.value;
+                scheduleAutosave();
+            });
+            dom.targetsTableBody.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-action="del-target"]');
+                if (!btn) return;
+                projectTargets.splice(Number(btn.dataset.targetIdx), 1);
+                renderTargetsTable();
+                scheduleAutosave();
+            });
+
+            // Delegated events for Project Risks Table
+            dom.risksTableBody.addEventListener('input', (e) => {
+                const idx = Number(e.target.dataset.riskIdx);
+                const field = e.target.dataset.field;
+                if (isNaN(idx) || !field || !projectRisks[idx]) return;
+                projectRisks[idx][field] = e.target.value;
+                scheduleAutosave();
+            });
+            dom.risksTableBody.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-action="del-risk"]');
+                if (!btn) return;
+                projectRisks.splice(Number(btn.dataset.riskIdx), 1);
+                renderRisksTable();
+                scheduleAutosave();
+            });
+
+            // Delegated events for Resource Table
+            dom.resourceTable.addEventListener('change', (e) => {
+                const target = e.target;
+                const resId = target.dataset.resId;
+                const field = target.dataset.field;
+                if (!resId || !field) return;
+                updateResource(resId, field, target.value, target);
+            });
+            dom.resourceTable.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-action="del-res"]');
+                if (!btn) return;
+                deleteResource(btn.dataset.resId);
+            });
+
+            // Delegated events for Task Table
+            dom.taskTableBody.addEventListener('change', (e) => {
+                const target = e.target;
+                // Keep Crashing popover edits local until user clicks Approve
+                if (target.closest('.crash-popover')) {
+                    handleCrashDraftChange(target);
+                    return;
+                }
+                const taskId = target.dataset.taskId;
+                const field = target.dataset.field;
+                if (!taskId || !field) return;
+                updateTask(taskId, field, target.value, target);
+            });
+            dom.taskTableBody.addEventListener('input', (e) => {
+                if (e.target.closest('.crash-popover')) {
+                    handleCrashDraftChange(e.target);
+                }
+            });
+            dom.taskTableBody.addEventListener('click', (e) => {
+                const trigger = e.target.closest('[data-action]');
+                if (!trigger) return;
+                const action = trigger.dataset.action;
+                const taskId = trigger.dataset.taskId;
+                if (action === 'del-task') deleteTask(taskId);
+                else if (action === 'add-pred') addPred(taskId, trigger.closest('.dropdown-content'));
+                else if (action === 'del-pred') removePred(taskId, Number(trigger.dataset.index));
+                else if (action === 'add-res') addResToTask(taskId, trigger.closest('.dropdown-content'));
+                else if (action === 'del-res-task') removeResFromTask(taskId, Number(trigger.dataset.index));
+                else if (action === 'open-crash') {
+                    e.stopPropagation();
+                    toggleCrashPopover(taskId);
+                } else if (action === 'approve-crash') {
+                    e.stopPropagation();
+                    approveCrashEdit(taskId, trigger.closest('.crash-popover'));
+                } else if (action === 'cancel-crash') {
+                    e.stopPropagation();
+                    closeAllCrashPopovers();
+                }
+            });
+
+            // Synchronize Gantt vertical scroll with pinned sidebar
+            const ganttScroll = document.getElementById('gantt-scroll-area');
+            const ganttSidebarBody = document.getElementById('gantt-sidebar-body');
+            ganttScroll.addEventListener('scroll', () => {
+                ganttSidebarBody.scrollTop = ganttScroll.scrollTop;
+            });
+
+            // Close open crashing popover when clicking outside
+            document.addEventListener('click', (e) => {
+                if (openCrashTaskId !== null && !e.target.closest('.crash-popover-wrap')) {
+                    closeAllCrashPopovers();
+                }
+            });
+
+            // Close modals & popovers on Escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    document.getElementById('wizard-modal').classList.add('hidden');
+                    closeSaveModal();
+                    closeAllCrashPopovers();
+                }
+            });
+
+            // Load autosave or initialize defaults
+            const restored = restoreAutosave();
+            if (!restored) {
+                dom.defStart.value = toISODateLocal(new Date());
+                recordMajorVersion(versionMajor, 'Initial project baseline');
+            } else if (versionHistory.length === 0) {
+                recordMajorVersion(versionMajor, 'Active project baseline');
+            }
+            syncHeader();
+            syncVersionUI();
+            rebuildIndexes();
+            renderTargetsTable();
+            renderRisksTable();
+            renderResourceTable();
+            renderTable();
+        });
+
+        /* ============================================================================
+           PROJECT TARGETS & RISKS STRUCTURED TABLES
+        ============================================================================ */
+        function addProjectTarget() {
+            projectTargets.push({ definition: '', metric: '', level: '' });
+            renderTargetsTable();
+            scheduleAutosave();
+        }
+
+        function renderTargetsTable() {
+            const frag = document.createDocumentFragment();
+            if (projectTargets.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td colspan="4" class="p-4 text-center text-xs text-slate-400 italic">No targets defined yet. Click "+ ADD TARGET" to add deliverables, metrics, and target levels.</td>`;
+                frag.appendChild(tr);
+            } else {
+                projectTargets.forEach((item, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50/70 transition-colors';
+                    tr.innerHTML = `
+                        <td class="p-2 align-top">
+                            <input type="text" value="${escapeHTML(item.definition)}" data-target-idx="${idx}" data-field="definition" placeholder="e.g., Reduce checkout latency" class="w-full p-1.5 text-xs cli-input bg-transparent focus:bg-white">
+                        </td>
+                        <td class="p-2 align-top">
+                            <input type="text" value="${escapeHTML(item.metric)}" data-target-idx="${idx}" data-field="metric" placeholder="e.g., P95 API response time" class="w-full p-1.5 text-xs cli-input bg-transparent focus:bg-white">
+                        </td>
+                        <td class="p-2 align-top">
+                            <input type="text" value="${escapeHTML(item.level)}" data-target-idx="${idx}" data-field="level" placeholder="e.g., <= 250 ms" class="w-full p-1.5 text-xs cli-input bg-transparent focus:bg-white font-semibold">
+                        </td>
+                        <td class="p-2 align-top text-center no-print">
+                            <button type="button" data-action="del-target" data-target-idx="${idx}" class="text-rose-400 hover:text-rose-600 font-bold px-1.5 py-1 cursor-pointer">✕</button>
+                        </td>
+                    `;
+                    frag.appendChild(tr);
+                });
+            }
+            dom.targetsTableBody.innerHTML = '';
+            dom.targetsTableBody.appendChild(frag);
+        }
+
+        function addProjectRisk() {
+            projectRisks.push({ risk: '', mitigation: '' });
+            renderRisksTable();
+            scheduleAutosave();
+        }
+
+        function renderRisksTable() {
+            const frag = document.createDocumentFragment();
+            if (projectRisks.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td colspan="3" class="p-4 text-center text-xs text-slate-400 italic">No risks registered yet. Click "+ ADD RISK" to log risks and mitigation/contingency plans.</td>`;
+                frag.appendChild(tr);
+            } else {
+                projectRisks.forEach((item, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50/70 transition-colors';
+                    tr.innerHTML = `
+                        <td class="p-2 align-top">
+                            <input type="text" value="${escapeHTML(item.risk)}" data-risk-idx="${idx}" data-field="risk" placeholder="e.g., Key vendor delivery delay" class="w-full p-1.5 text-xs cli-input bg-transparent focus:bg-white">
+                        </td>
+                        <td class="p-2 align-top">
+                            <input type="text" value="${escapeHTML(item.mitigation)}" data-risk-idx="${idx}" data-field="mitigation" placeholder="e.g., Pre-qualify backup supplier & keep 5-day buffer" class="w-full p-1.5 text-xs cli-input bg-transparent focus:bg-white">
+                        </td>
+                        <td class="p-2 align-top text-center no-print">
+                            <button type="button" data-action="del-risk" data-risk-idx="${idx}" class="text-rose-400 hover:text-rose-600 font-bold px-1.5 py-1 cursor-pointer">✕</button>
+                        </td>
+                    `;
+                    frag.appendChild(tr);
+                });
+            }
+            dom.risksTableBody.innerHTML = '';
+            dom.risksTableBody.appendChild(frag);
+        }
+
+        /* ============================================================================
+           TAB SWITCHING
+        ============================================================================ */
+        function switchTab(tabId) {
+            activeTabId = tabId;
+            closeAllCrashPopovers();
+            hideGanttTooltip();
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabId);
+            });
+
+            ['project', 'resources-def', 'tasks', 'gantt', 'pert', 'resource-usage'].forEach(id => {
+                document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tabId);
+            });
+
+            if (scheduleDirty) calculateSchedule();
+            if (tabId === 'gantt') renderGantt();
+            else if (tabId === 'pert') renderPert();
+            else if (tabId === 'resource-usage') {
+                updateResourceSelect();
+                renderResourceUsage();
+            }
+        }
+
+        /* ============================================================================
+           OPTIMIZED CPM SCHEDULING ENGINE — O(V + E) KAHN TOPOLOGICAL SORT
+        ============================================================================ */
+        function wouldCreateCycle(taskId, predId) {
+            if (taskId === predId) return true;
+            // BFS backward from predId to see if taskId is already an ancestor
+            const visited = new Set([predId]);
+            const queue = [predId];
+            while (queue.length > 0) {
+                const cur = queue.shift();
+                const node = taskMap.get(cur);
+                if (!node) continue;
+                for (const p of node.preds) {
+                    if (p.id === taskId) return true;
+                    if (!visited.has(p.id)) {
+                        visited.add(p.id);
+                        queue.push(p.id);
+                    }
+                }
+            }
+            return false;
+        }
+
+        function calculateSchedule() {
+            calculatedTasks = {};
+            totalProjectCost = 0;
+            hasCycle = false;
+
+            const n = tasks.length;
+            if (n === 0) {
+                projectDuration = 0;
+                dom.headerDur.textContent = '0 DAYS';
+                dom.headerCost.textContent = '$0.00';
+                dom.cycleBadge.classList.add('hidden');
+                updateBudgetIndicator();
+                scheduleDirty = false;
+                return;
+            }
+
+            rebuildIndexes();
+
+            // Build adjacency lists & calculate direct task costs
+            const successors = new Map();
+            const inDegree = new Map();
+
+            for (const t of tasks) {
+                successors.set(t.id, []);
+                inDegree.set(t.id, 0);
+                calculatedTasks[t.id] = { id: t.id, ES: 0, EF: t.dur, LS: 0, LF: 0, Float: 0 };
+
+                let tCost = 0;
+                for (const r of t.resources) {
+                    const rDef = resourceMap.get(r.id);
+                    const unitCost = rDef ? (parseFloat(rDef.cost) || 0) : 0;
+                    tCost += (parseFloat(r.units) || 0) * unitCost * t.dur;
+                }
+                t.cost = roundNum(tCost);
+                totalProjectCost += t.cost;
+            }
+            totalProjectCost = roundNum(totalProjectCost);
+            dom.headerCost.textContent = `$${totalProjectCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            updateBudgetIndicator();
+
+            for (const t of tasks) {
+                for (const p of t.preds) {
+                    if (!taskMap.has(p.id)) continue;
+                    successors.get(p.id).push({ to: t.id, type: p.type || 'FS', lag: Number(p.lag) || 0 });
+                    inDegree.set(t.id, inDegree.get(t.id) + 1);
+                }
+            }
+
+            // Kahn's topological sort
+            const queue = [];
+            for (const [id, deg] of inDegree.entries()) {
+                if (deg === 0) queue.push(id);
+            }
+
+            const topoOrder = [];
+            while (queue.length > 0) {
+                const u = queue.shift();
+                topoOrder.push(u);
+                for (const edge of successors.get(u)) {
+                    const nextDeg = inDegree.get(edge.to) - 1;
+                    inDegree.set(edge.to, nextDeg);
+                    if (nextDeg === 0) queue.push(edge.to);
+                }
+            }
+
+            if (topoOrder.length < n) {
+                hasCycle = true;
+                // Append remaining nodes so UI can still render safely without infinite loops
+                const inTopo = new Set(topoOrder);
+                for (const t of tasks) {
+                    if (!inTopo.has(t.id)) topoOrder.push(t.id);
+                }
+            }
+            dom.cycleBadge.classList.toggle('hidden', !hasCycle);
+
+            // Forward Pass
+            for (const id of topoOrder) {
+                const t = taskMap.get(id);
+                const cT = calculatedTasks[id];
+                let maxES = 0;
+                for (const p of t.preds) {
+                    const cP = calculatedTasks[p.id];
+                    if (!cP) continue;
+                    const lag = Number(p.lag) || 0;
+                    const type = p.type || 'FS';
+                    let candES = 0;
+                    if (type === 'FS') candES = cP.EF + lag;
+                    else if (type === 'SS') candES = cP.ES + lag;
+                    else if (type === 'FF') candES = cP.EF + lag - t.dur;
+                    else if (type === 'SF') candES = cP.ES + lag - t.dur;
+                    if (candES > maxES) maxES = candES;
+                }
+                cT.ES = roundNum(Math.max(0, maxES));
+                cT.EF = roundNum(cT.ES + t.dur);
+            }
+
+            projectDuration = 0;
+            for (const id of topoOrder) {
+                if (calculatedTasks[id].EF > projectDuration) {
+                    projectDuration = calculatedTasks[id].EF;
+                }
+            }
+            projectDuration = roundNum(projectDuration);
+            dom.headerDur.textContent = `${projectDuration} DAYS`;
+
+            // Backward Pass
+            for (const t of tasks) {
+                calculatedTasks[t.id].LF = projectDuration;
+                calculatedTasks[t.id].LS = roundNum(projectDuration - t.dur);
+            }
+
+            for (let i = topoOrder.length - 1; i >= 0; i--) {
+                const id = topoOrder[i];
+                const t = taskMap.get(id);
+                const cT = calculatedTasks[id];
+                let minLF = projectDuration;
+
+                for (const edge of successors.get(id)) {
+                    const cSucc = calculatedTasks[edge.to];
+                    if (!cSucc) continue;
+                    const lag = edge.lag;
+                    let candLF = projectDuration;
+                    if (edge.type === 'FS') candLF = cSucc.LS - lag;
+                    else if (edge.type === 'SS') candLF = cSucc.LS - lag + t.dur;
+                    else if (edge.type === 'FF') candLF = cSucc.LF - lag;
+                    else if (edge.type === 'SF') candLF = cSucc.LF - lag + t.dur;
+                    if (candLF < minLF) minLF = candLF;
+                }
+                cT.LF = roundNum(minLF);
+                cT.LS = roundNum(cT.LF - t.dur);
+                cT.Float = roundNum(cT.LS - cT.ES);
+                if (isZero(cT.Float)) cT.Float = 0;
+            }
+
+            scheduleDirty = false;
+        }
+
+        /* ============================================================================
+           TASK TABLE, CRUD & CLICK-TO-APPROVE CRASHING POPOVER
+        ============================================================================ */
+        function sortTasksById() {
+            isSortedAsc = !isSortedAsc;
+            tasks.sort((a, b) => {
+                const cmp = a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' });
+                return isSortedAsc ? cmp : -cmp;
+            });
+            renderTable();
+            scheduleAutosave();
+        }
+
+        function buildCrashPreviewText(dur, enabled, minDur, costPerDay) {
+            if (!enabled) return 'Crashing disabled for this task.';
+            const safeMin = Math.max(0, Math.min(isNaN(minDur) ? dur : minDur, dur));
+            const maxSave = roundNum(dur - safeMin);
+            const slope = Math.max(0, isNaN(costPerDay) ? 0 : costPerDay);
+            if (maxSave <= 0) return 'Min Duration equals current duration (0d reduction).';
+            return `Can save up to ${maxSave}d (+$${roundNum(maxSave * slope).toLocaleString()} max extra cost).`;
+        }
+
+        function renderTable() {
+            rebuildIndexes();
+            const frag = document.createDocumentFragment();
+
+            tasks.forEach(t => {
+                const pStr = t.preds
+                    .map(p => `${p.id}(${p.type || 'FS'}${p.lag ? (p.lag > 0 ? '+' + p.lag : p.lag) : ''})`)
+                    .join(', ');
+                const rStr = t.resources
+                    .map(r => `${resourceMap.get(r.id)?.name || r.id}[${r.units}]`)
+                    .join(', ');
+
+                const minD = t.minDur !== undefined ? Math.min(t.minDur, t.dur) : t.dur;
+                const maxSave = roundNum(t.dur - minD);
+                const crashSummary = t.crashable
+                    ? `⚡ -${maxSave}d ($${(Number(t.crashCostPerDay) || 0).toLocaleString()}/d)`
+                    : 'Not Crashable';
+                const crashBadgeCls = t.crashable
+                    ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                    : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100';
+
+                const predItemsHTML = t.preds.map((p, idx) => `
+                    <div class="flex justify-between items-center text-xs bg-slate-50 p-1 rounded border border-slate-100">
+                        <span class="font-mono text-slate-600 font-bold">${escapeHTML(p.id)} (${escapeHTML(p.type || 'FS')}${p.lag ? (p.lag > 0 ? '+' + p.lag : p.lag) : ''})</span>
+                        <button type="button" data-action="del-pred" data-task-id="${escapeHTML(t.id)}" data-index="${idx}" class="text-rose-500 hover:text-rose-700 font-bold px-1 cursor-pointer">✕</button>
+                    </div>
+                `).join('');
+
+                const predOptionsHTML = tasks
+                    .filter(x => x.id !== t.id)
+                    .map(x => `<option value="${escapeHTML(x.id)}">${escapeHTML(x.id)}</option>`)
+                    .join('');
+
+                const resItemsHTML = t.resources.map((r, idx) => {
+                    const rName = resourceMap.get(r.id)?.name || r.id;
+                    return `
+                        <div class="flex justify-between items-center text-xs bg-slate-50 p-1 rounded border border-slate-100">
+                            <span class="text-slate-600 font-semibold truncate w-32" title="${escapeHTML(rName)}">${escapeHTML(rName)}</span>
+                            <span class="font-mono text-slate-500">[${r.units}]</span>
+                            <button type="button" data-action="del-res-task" data-task-id="${escapeHTML(t.id)}" data-index="${idx}" class="text-rose-500 hover:text-rose-700 font-bold px-1 cursor-pointer">✕</button>
+                        </div>
+                    `;
+                }).join('');
+
+                const resOptionsHTML = resources
+                    .map(r => `<option value="${escapeHTML(r.id)}">${escapeHTML(r.id)} - ${escapeHTML(r.name)}</option>`)
+                    .join('');
+
+                const isOpen = openCrashTaskId === t.id;
+                const previewText = buildCrashPreviewText(t.dur, t.crashable, minD, t.crashCostPerDay);
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition-colors border-b border-slate-100 group';
+                tr.innerHTML = `
+                    <td class="p-2 align-top">
+                        <input type="text" value="${escapeHTML(t.id)}" data-task-id="${escapeHTML(t.id)}" data-field="id" class="w-full p-1 border border-transparent hover:border-slate-300 focus:border-indigo-500 rounded bg-transparent focus:bg-white text-sm font-bold text-slate-700 outline-none">
+                    </td>
+                    <td class="p-2 align-top">
+                        <input type="text" value="${escapeHTML(t.name)}" data-task-id="${escapeHTML(t.id)}" data-field="name" class="w-full p-1 border border-transparent hover:border-slate-300 focus:border-indigo-500 rounded bg-transparent focus:bg-white text-sm outline-none">
+                    </td>
+                    <td class="p-2 align-top">
+                        <input type="number" min="0" step="0.5" value="${t.dur}" data-task-id="${escapeHTML(t.id)}" data-field="dur" class="w-full p-1 border border-transparent hover:border-slate-300 focus:border-indigo-500 rounded bg-transparent focus:bg-white text-sm outline-none font-mono">
+                    </td>
+                    <td class="p-2 align-top relative">
+                        <div class="dropdown w-full">
+                            <input type="text" value="${escapeHTML(pStr)}" readonly placeholder="None" class="w-full p-1 border border-transparent hover:border-slate-300 rounded bg-transparent text-xs cursor-pointer outline-none font-mono">
+                            <div class="dropdown-content p-3 w-64 shadow-lg border border-slate-200">
+                                <div class="text-xs font-bold text-slate-500 mb-2 tracking-wider">EDIT PREDECESSORS</div>
+                                <div class="space-y-1.5 mb-2 max-h-32 overflow-y-auto pr-1">${predItemsHTML || '<div class="text-xs text-slate-400 italic">No predecessors</div>'}</div>
+                                <div class="flex gap-1 mt-2 pt-2 border-t border-slate-100">
+                                    <select class="pred-sel-id w-16 p-1 text-xs border border-slate-300 rounded">${predOptionsHTML}</select>
+                                    <select class="pred-sel-type w-12 p-1 text-xs border border-slate-300 rounded"><option>FS</option><option>SS</option><option>FF</option><option>SF</option></select>
+                                    <input type="number" value="0" class="pred-inp-lag w-12 p-1 text-xs border border-slate-300 rounded" placeholder="Lag">
+                                    <button type="button" data-action="add-pred" data-task-id="${escapeHTML(t.id)}" class="flex-1 bg-indigo-50 text-indigo-600 rounded text-xs font-bold hover:bg-indigo-100 border border-indigo-200 cursor-pointer">ADD</button>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-2 align-top relative">
+                        <div class="dropdown w-full">
+                            <input type="text" value="${escapeHTML(rStr)}" readonly placeholder="None" class="w-full p-1 border border-transparent hover:border-slate-300 rounded bg-transparent text-xs cursor-pointer outline-none font-mono">
+                            <div class="dropdown-content p-3 w-64 shadow-lg border border-slate-200">
+                                <div class="text-xs font-bold text-slate-500 mb-2 tracking-wider">EDIT RESOURCES</div>
+                                <div class="space-y-1.5 mb-2 max-h-32 overflow-y-auto pr-1">${resItemsHTML || '<div class="text-xs text-slate-400 italic">No resources</div>'}</div>
+                                <div class="flex gap-1 mt-2 pt-2 border-t border-slate-100">
+                                    <select class="res-sel-id flex-1 p-1 text-xs border border-slate-300 rounded">${resOptionsHTML}</select>
+                                    <input type="number" value="1" step="0.1" min="0.1" class="res-inp-units w-14 p-1 text-xs border border-slate-300 rounded">
+                                    <button type="button" data-action="add-res" data-task-id="${escapeHTML(t.id)}" class="px-2 bg-indigo-50 text-indigo-600 rounded text-xs font-bold hover:bg-indigo-100 border border-indigo-200 cursor-pointer">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-2 align-top relative">
+                        <div class="crash-popover-wrap relative">
+                            <button type="button" data-action="open-crash" data-task-id="${escapeHTML(t.id)}" class="w-full text-left px-2 py-1 text-xs font-semibold rounded border transition cursor-pointer truncate ${crashBadgeCls}">
+                                ${escapeHTML(crashSummary)}
+                            </button>
+                            <div class="crash-popover p-3.5 ${isOpen ? 'open' : ''}" data-crash-for="${escapeHTML(t.id)}" data-task-dur="${t.dur}">
+                                <div class="text-xs font-bold text-slate-700 mb-2.5 pb-1.5 border-b border-slate-100 flex justify-between items-center">
+                                    <span>⚡ Crashing Parameters (${escapeHTML(t.id)})</span>
+                                    <span class="text-[10px] font-mono text-slate-400">Dur: ${t.dur}d</span>
+                                </div>
+                                <div class="space-y-2.5 text-xs">
+                                    <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                                        <input type="checkbox" class="crash-draft-enabled accent-amber-600" ${t.crashable ? 'checked' : ''}>
+                                        Allow Crashing (Accelerate Task)
+                                    </label>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 mb-1">MIN DURATION (d)</label>
+                                            <input type="number" min="0" max="${t.dur}" step="0.5" value="${minD}" class="crash-draft-min w-full cli-input p-1.5 text-xs font-mono" ${t.crashable ? '' : 'disabled'}>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-slate-500 mb-1">EXTRA COST / DAY ($)</label>
+                                            <input type="number" min="0" step="10" value="${Number(t.crashCostPerDay) || 0}" class="crash-draft-cost w-full cli-input p-1.5 text-xs font-mono" ${t.crashable ? '' : 'disabled'}>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-500 mb-1">EXTRA RESOURCE / METHOD</label>
+                                        <input type="text" value="${escapeHTML(t.crashExtraRes || '')}" placeholder="e.g., +1 Dev / Overtime" class="crash-draft-res w-full cli-input p-1.5 text-xs" ${t.crashable ? '' : 'disabled'}>
+                                    </div>
+                                    <div class="crash-draft-preview p-2 rounded bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                                        ${escapeHTML(previewText)}
+                                    </div>
+                                    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                                        <button type="button" data-action="cancel-crash" class="px-2.5 py-1 text-xs font-semibold text-slate-500 hover:text-slate-700 rounded hover:bg-slate-100 cursor-pointer">Cancel</button>
+                                        <button type="button" data-action="approve-crash" data-task-id="${escapeHTML(t.id)}" class="px-3 py-1 text-xs font-bold bg-indigo-600 text-white rounded hover:bg-indigo-700 cursor-pointer">✓ Approve</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-2 align-top text-center">
+                        <button type="button" data-action="del-task" data-task-id="${escapeHTML(t.id)}" class="text-rose-400 hover:text-rose-600 font-bold opacity-40 group-hover:opacity-100 transition-opacity p-1 cursor-pointer">✕</button>
+                    </td>
+                `;
+                frag.appendChild(tr);
+            });
+
+            dom.taskTableBody.innerHTML = '';
+            dom.taskTableBody.appendChild(frag);
+            calculateSchedule();
+        }
+
+        function closeAllCrashPopovers() {
+            openCrashTaskId = null;
+            document.querySelectorAll('.crash-popover.open').forEach(el => el.classList.remove('open'));
+        }
+
+        function toggleCrashPopover(taskId) {
+            if (openCrashTaskId === taskId) {
+                closeAllCrashPopovers();
+                return;
+            }
+            closeAllCrashPopovers();
+            openCrashTaskId = taskId;
+            document.querySelectorAll('.crash-popover').forEach(el => {
+                if (el.dataset.crashFor === taskId) el.classList.add('open');
+            });
+        }
+
+        function handleCrashDraftChange(inputEl) {
+            const pop = inputEl.closest('.crash-popover');
+            if (!pop) return;
+            const dur = parseFloat(pop.dataset.taskDur) || 0;
+            const enabled = pop.querySelector('.crash-draft-enabled').checked;
+            const minInp = pop.querySelector('.crash-draft-min');
+            const costInp = pop.querySelector('.crash-draft-cost');
+            const resInp = pop.querySelector('.crash-draft-res');
+            const preview = pop.querySelector('.crash-draft-preview');
+
+            minInp.disabled = !enabled;
+            costInp.disabled = !enabled;
+            resInp.disabled = !enabled;
+
+            preview.textContent = buildCrashPreviewText(
+                dur,
+                enabled,
+                parseFloat(minInp.value),
+                parseFloat(costInp.value)
+            );
+        }
+
+        function approveCrashEdit(taskId, pop) {
+            const task = taskMap.get(taskId);
+            if (!task || !pop) return;
+
+            const enabled = pop.querySelector('.crash-draft-enabled').checked;
+            const rawMin = parseFloat(pop.querySelector('.crash-draft-min').value);
+            const rawCost = parseFloat(pop.querySelector('.crash-draft-cost').value);
+            const extraRes = pop.querySelector('.crash-draft-res').value.trim();
+
+            task.crashable = enabled;
+            task.minDur = enabled
+                ? Math.max(0, Math.min(isNaN(rawMin) ? task.dur : rawMin, task.dur))
+                : task.dur;
+            task.crashCostPerDay = enabled ? Math.max(0, isNaN(rawCost) ? 0 : rawCost) : 0;
+            task.crashExtraRes = enabled ? extraRes : '';
+
+            openCrashTaskId = null;
+            markDirty();
+            renderTable();
+            showToast(`Crashing settings saved for Task ${taskId}.`);
+        }
+
+        function addTaskRow() {
+            const maxId = tasks.reduce((max, t) => {
+                const num = parseInt(t.id, 10);
+                return (!isNaN(num) && num > max) ? num : max;
+            }, 0);
+            let nextNum = tasks.length === 0 ? 10 : maxId + 10;
+            while (taskMap.has(String(nextNum))) nextNum += 10;
+
+            tasks.push({
+                id: String(nextNum),
+                name: 'New Task',
+                dur: 1,
+                preds: [],
+                resources: [],
+                crashable: false,
+                minDur: 1,
+                crashCostPerDay: 0,
+                crashExtraRes: ''
+            });
+            markDirty();
+            renderTable();
+        }
+
+        function updateTask(id, field, val, inputEl) {
+            const task = taskMap.get(id);
+            if (!task) return;
+
+            if (field === 'dur') {
+                const parsed = Math.max(0, parseFloat(val) || 0);
+                task.dur = parsed;
+                if (task.minDur > parsed) task.minDur = parsed;
+            } else if (field === 'id') {
+                const newId = String(val).trim();
+                if (!newId) {
+                    showToast('Task ID cannot be empty.');
+                    if (inputEl) inputEl.value = task.id;
+                    return;
+                }
+                if (newId !== id && taskMap.has(newId)) {
+                    showToast(`Task ID "${newId}" already exists.`);
+                    if (inputEl) inputEl.value = task.id;
+                    return;
+                }
+                const oldId = task.id;
+                task.id = newId;
+                tasks.forEach(t => {
+                    t.preds.forEach(p => { if (p.id === oldId) p.id = newId; });
+                });
+            } else {
+                task[field] = val;
+            }
+
+            markDirty();
+            renderTable();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            tasks.forEach(t => { t.preds = t.preds.filter(p => p.id !== id); });
+            if (openCrashTaskId === id) openCrashTaskId = null;
+            markDirty();
+            renderTable();
+        }
+
+        function addPred(taskId, container) {
+            if (!container) return;
+            const pid = container.querySelector('.pred-sel-id')?.value;
+            const type = container.querySelector('.pred-sel-type')?.value || 'FS';
+            const lag = parseInt(container.querySelector('.pred-inp-lag')?.value, 10) || 0;
+            if (!pid) return;
+
+            const task = taskMap.get(taskId);
+            if (!task) return;
+
+            if (task.preds.some(p => p.id === pid)) {
+                showToast(`Predecessor ${pid} is already linked.`);
+                return;
+            }
+            if (wouldCreateCycle(taskId, pid)) {
+                showToast(`Blocked: Linking ${pid} → ${taskId} would create a circular dependency.`);
+                return;
+            }
+
+            task.preds.push({ id: pid, type, lag });
+            markDirty();
+            renderTable();
+        }
+
+        function removePred(taskId, pIndex) {
+            const task = taskMap.get(taskId);
+            if (!task) return;
+            task.preds.splice(pIndex, 1);
+            markDirty();
+            renderTable();
+        }
+
+        function addResToTask(taskId, container) {
+            if (!container) return;
+            const rid = container.querySelector('.res-sel-id')?.value;
+            const units = Math.max(0.1, parseFloat(container.querySelector('.res-inp-units')?.value) || 1);
+            if (!rid) {
+                showToast('Add resources in the RESOURCES tab first.');
+                return;
+            }
+            const task = taskMap.get(taskId);
+            if (!task) return;
+            const existing = task.resources.find(r => r.id === rid);
+            if (existing) existing.units = units;
+            else task.resources.push({ id: rid, units });
+            markDirty();
+            renderTable();
+        }
+
+        function removeResFromTask(taskId, rIndex) {
+            const task = taskMap.get(taskId);
+            if (!task) return;
+            task.resources.splice(rIndex, 1);
+            markDirty();
+            renderTable();
+        }
+
+        /* ============================================================================
+           RESOURCE POOL CRUD
+        ============================================================================ */
+        function addResource() {
+            const idEl = document.getElementById('res-id');
+            const nameEl = document.getElementById('res-name');
+            const maxEl = document.getElementById('res-max');
+            const costEl = document.getElementById('res-cost');
+
+            const id = idEl.value.trim().toUpperCase();
+            const name = nameEl.value.trim() || id;
+            const max = Math.max(0.1, parseFloat(maxEl.value) || 1);
+            const cost = Math.max(0, parseFloat(costEl.value) || 0);
+
+            if (!id) {
+                showToast('Enter a Resource ID.');
+                return;
+            }
+            if (resourceMap.has(id)) {
+                showToast(`Resource ID "${id}" already exists.`);
+                return;
+            }
+
+            resources.push({ id, name, max, cost });
+            idEl.value = '';
+            nameEl.value = '';
+            maxEl.value = '';
+            costEl.value = '';
+
+            markDirty();
+            renderResourceTable();
+            renderTable();
+        }
+
+        function updateResource(id, field, val, inputEl) {
+            const res = resourceMap.get(id);
+            if (!res) return;
+            if (field === 'max') {
+                res.max = Math.max(0.1, parseFloat(val) || 1);
+                if (inputEl) inputEl.value = res.max;
+            } else if (field === 'cost') {
+                res.cost = Math.max(0, parseFloat(val) || 0);
+                if (inputEl) inputEl.value = res.cost;
+            } else {
+                res[field] = String(val).trim();
+            }
+            markDirty();
+            calculateSchedule();
+            renderTable();
+            updateResourceSelect();
+            if (activeTabId === 'resource-usage') renderResourceUsage();
+        }
+
+        function renderResourceTable() {
+            rebuildIndexes();
+            const frag = document.createDocumentFragment();
+
+            resources.forEach(r => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 border-b border-slate-50 group transition-colors';
+                tr.innerHTML = `
+                    <td class="p-2 font-mono font-bold text-slate-700 align-middle">${escapeHTML(r.id)}</td>
+                    <td class="p-2 text-slate-600 align-middle">
+                        <input type="text" value="${escapeHTML(r.name)}" data-res-id="${escapeHTML(r.id)}" data-field="name" class="w-full p-1.5 border border-transparent hover:border-slate-300 focus:border-indigo-500 rounded bg-transparent focus:bg-white outline-none text-sm transition-all">
+                    </td>
+                    <td class="p-2 text-center font-mono align-middle">
+                        <input type="number" min="0.1" step="0.1" value="${r.max}" data-res-id="${escapeHTML(r.id)}" data-field="max" class="w-24 mx-auto p-1.5 border border-transparent hover:border-slate-300 focus:border-indigo-500 rounded bg-transparent focus:bg-white outline-none text-sm text-center transition-all">
+                    </td>
+                    <td class="p-2 text-right font-mono text-teal-600 align-middle">
+                        <div class="flex items-center justify-end">
+                            <span>$</span>
+                            <input type="number" min="0" step="1" value="${r.cost}" data-res-id="${escapeHTML(r.id)}" data-field="cost" class="w-24 p-1.5 border border-transparent hover:border-slate-300 focus:border-indigo-500 rounded bg-transparent focus:bg-white outline-none text-sm text-right transition-all">
+                        </div>
+                    </td>
+                    <td class="p-2 text-right align-middle">
+                        <button type="button" data-action="del-res" data-res-id="${escapeHTML(r.id)}" class="text-rose-400 hover:text-rose-600 font-bold px-2 py-1 bg-transparent hover:bg-rose-50 rounded transition-all opacity-50 group-hover:opacity-100 cursor-pointer">✕</button>
+                    </td>
+                `;
+                frag.appendChild(tr);
+            });
+
+            dom.resourceTable.innerHTML = '';
+            dom.resourceTable.appendChild(frag);
+            updateResourceSelect();
+        }
+
+        function deleteResource(resId) {
+            resources = resources.filter(r => r.id !== resId);
+            tasks.forEach(t => { t.resources = t.resources.filter(r => r.id !== resId); });
+            markDirty();
+            renderResourceTable();
+            renderTable();
+        }
+
+        /* ============================================================================
+           SHARED TIMELINE HEADER & PROFESSIONAL GANTT CHART
+        ============================================================================ */
+        function buildTimelineHeader(container, sDateStr, duration, zoom) {
+            const sDate = parseISODateLocal(sDateStr);
+            const totalDays = Math.ceil(duration) + 4;
+            const frag = document.createDocumentFragment();
+
+            if (zoom >= 30) {
+                for (let i = 0; i < totalDays; i++) {
+                    const d = addDays(sDate, i);
+                    const isWknd = d.getDay() === 0 || d.getDay() === 6;
+                    const div = document.createElement('div');
+                    div.style.minWidth = `${zoom}px`;
+                    div.style.width = `${zoom}px`;
+                    div.className = `flex-none border-r border-slate-200 text-xs flex flex-col items-center justify-center font-bold tracking-tighter overflow-hidden ${isWknd ? 'bg-slate-100 text-slate-400' : 'bg-slate-50 text-slate-600'}`;
+                    div.innerHTML = `<span>W${Math.floor(i / 7) + 1}</span><span class="text-[9px] font-normal text-slate-400 mt-0.5">${d.toLocaleDateString(undefined, { month: '2-digit', day: '2-digit' })}</span>`;
+                    frag.appendChild(div);
+                }
+            } else if (zoom >= 12) {
+                const weeks = Math.ceil(totalDays / 7);
+                for (let i = 0; i < weeks; i++) {
+                    const daysInWeek = Math.min(7, totalDays - i * 7);
+                    const div = document.createElement('div');
+                    div.style.minWidth = `${daysInWeek * zoom}px`;
+                    div.style.width = `${daysInWeek * zoom}px`;
+                    div.className = 'flex-none border-r border-slate-200 text-xs flex flex-col items-center justify-center font-bold text-slate-600 bg-slate-50';
+                    div.innerHTML = `<span>W${i + 1}</span>`;
+                    frag.appendChild(div);
+                }
+            } else {
+                let curMonth = sDate.getMonth();
+                let daysInCurMonth = 0;
+                let monthStartDate = new Date(sDate);
+                for (let i = 0; i <= totalDays; i++) {
+                    const d = addDays(sDate, i);
+                    if (d.getMonth() !== curMonth || i === totalDays) {
+                        if (daysInCurMonth > 0) {
+                            const w = daysInCurMonth * zoom;
+                            const div = document.createElement('div');
+                            div.style.minWidth = `${w}px`;
+                            div.style.width = `${w}px`;
+                            div.className = 'flex-none border-r border-slate-200 text-xs flex items-center justify-center font-bold text-slate-600 bg-slate-50 overflow-hidden';
+                            div.textContent = monthStartDate.toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+                            frag.appendChild(div);
+                        }
+                        curMonth = d.getMonth();
+                        monthStartDate = d;
+                        daysInCurMonth = 1;
+                    } else {
+                        daysInCurMonth++;
+                    }
+                }
+            }
+
+            container.innerHTML = '';
+            container.appendChild(frag);
+        }
+
+        function updateGanttZoom(val) {
+            ganttZoom = parseInt(val, 10) || 50;
+            if (activeTabId !== 'gantt') return;
+            if (ganttZoomRAF) cancelAnimationFrame(ganttZoomRAF);
+            ganttZoomRAF = requestAnimationFrame(() => renderGantt());
+        }
+
+        function showGanttTooltip(e, task, cT, sDate) {
+            const startStr = addDays(sDate, cT.ES).toLocaleDateString();
+            const finishStr = addDays(sDate, cT.EF).toLocaleDateString();
+            const isCrit = isZero(cT.Float);
+            const rStr = task.resources.length > 0
+                ? task.resources.map(r => `${resourceMap.get(r.id)?.name || r.id} [${r.units}]`).join(', ')
+                : 'Unassigned';
+
+            dom.ganttTooltip.innerHTML = `
+                <div class="font-bold text-white mb-1 flex items-center justify-between gap-3">
+                    <span>[${escapeHTML(task.id)}] ${escapeHTML(task.name)}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] ${isCrit ? 'bg-rose-500 text-white' : 'bg-indigo-500 text-white'}">${isCrit ? 'CRITICAL' : 'FLOAT ' + cT.Float + 'd'}</span>
+                </div>
+                <div class="text-slate-300 text-[11px] space-y-0.5">
+                    <div><strong>Duration:</strong> ${task.dur}d &nbsp;|&nbsp; <strong>Cost:</strong> $${(task.cost || 0).toLocaleString()}</div>
+                    <div><strong>Schedule:</strong> ${startStr} → ${finishStr}</div>
+                    <div><strong>ES/EF:</strong> ${cT.ES}/${cT.EF} &nbsp;|&nbsp; <strong>LS/LF:</strong> ${cT.LS}/${cT.LF}</div>
+                    <div><strong>Resources:</strong> ${escapeHTML(rStr)}</div>
+                </div>
+            `;
+            dom.ganttTooltip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 295)}px`;
+            dom.ganttTooltip.style.top = `${Math.min(e.clientY + 14, window.innerHeight - 140)}px`;
+            dom.ganttTooltip.classList.add('visible');
+        }
+
+        function hideGanttTooltip() {
+            dom.ganttTooltip.classList.remove('visible');
+        }
+
+        function renderGantt() {
+            const header = document.getElementById('gantt-header');
+            const body = document.getElementById('gantt-body');
+            const sidebarBody = document.getElementById('gantt-sidebar-body');
+
+            header.innerHTML = '';
+            body.innerHTML = '';
+            sidebarBody.innerHTML = '';
+
+            if (tasks.length === 0) {
+                sidebarBody.innerHTML = '<div class="p-4 text-xs text-slate-400 italic">No tasks defined.</div>';
+                return;
+            }
+            if (scheduleDirty) calculateSchedule();
+
+            const showArrows = document.getElementById('gantt-opt-arrows')?.checked ?? true;
+            const showFloat = document.getElementById('gantt-opt-float')?.checked ?? true;
+            const showWeekends = document.getElementById('gantt-opt-weekends')?.checked ?? true;
+
+            const sDate = parseISODateLocal(dom.defStart.value);
+            const totalDays = Math.ceil(projectDuration) + 4;
+            const totalWidth = totalDays * ganttZoom;
+            const rowHeight = 38;
+            const totalHeight = Math.max(tasks.length * rowHeight + 24, 320);
+
+            buildTimelineHeader(header, dom.defStart.value, projectDuration, ganttZoom);
+
+            const bgSize = ganttZoom >= 30 ? ganttZoom : (ganttZoom >= 12 ? ganttZoom * 7 : 0);
+            body.style.width = `${totalWidth}px`;
+            body.style.height = `${totalHeight}px`;
+            body.style.backgroundSize = bgSize > 0 ? `${bgSize}px 100%` : 'none';
+
+            const bodyFrag = document.createDocumentFragment();
+            const sideFrag = document.createDocumentFragment();
+
+            // 1. Weekend Shading
+            if (showWeekends && ganttZoom >= 14) {
+                for (let i = 0; i < totalDays; i++) {
+                    const d = addDays(sDate, i);
+                    if (d.getDay() === 0 || d.getDay() === 6) {
+                        const wk = document.createElement('div');
+                        wk.className = 'absolute top-0 bottom-0 bg-slate-100/75 pointer-events-none';
+                        wk.style.left = `${i * ganttZoom}px`;
+                        wk.style.width = `${ganttZoom}px`;
+                        bodyFrag.appendChild(wk);
+                    }
+                }
+            }
+
+            // 2. Today & Target Date Reference Lines
+            const todayOffset = diffDays(sDate, new Date());
+            if (todayOffset >= 0 && todayOffset <= totalDays) {
+                const todayLine = document.createElement('div');
+                todayLine.className = 'absolute top-0 bottom-0 w-0.5 bg-emerald-500/80 z-20 pointer-events-none';
+                todayLine.style.left = `${todayOffset * ganttZoom}px`;
+                bodyFrag.appendChild(todayLine);
+            }
+            if (dom.defTarget.value) {
+                const targetOffset = diffDays(sDate, parseISODateLocal(dom.defTarget.value));
+                if (targetOffset >= 0 && targetOffset <= totalDays) {
+                    const targetLine = document.createElement('div');
+                    targetLine.className = 'absolute top-0 bottom-0 border-l-2 border-dashed border-rose-500/80 z-20 pointer-events-none';
+                    targetLine.style.left = `${targetOffset * ganttZoom}px`;
+                    bodyFrag.appendChild(targetLine);
+                }
+            }
+
+            // 3. Task Rows, Bars, Float & Pinned Sidebar Items
+            const barPos = new Map();
+            tasks.forEach((t, index) => {
+                const cT = calculatedTasks[t.id];
+                const isCrit = isZero(cT.Float);
+                const topOffset = index * rowHeight;
+
+                // Sidebar Row
+                const sRow = document.createElement('div');
+                sRow.style.height = `${rowHeight}px`;
+                sRow.className = 'px-3 border-b border-slate-100 flex items-center justify-between gap-2 text-xs hover:bg-slate-50 transition-colors';
+                sRow.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2 h-2 rounded-full flex-none ${isCrit ? 'bg-rose-500' : 'bg-indigo-400'}"></span>
+                        <span class="font-mono font-bold text-slate-500 flex-none">${escapeHTML(t.id)}</span>
+                        <span class="text-slate-700 font-medium truncate" title="${escapeHTML(t.name)}">${escapeHTML(t.name)}</span>
+                    </div>
+                    <span class="font-mono text-[11px] text-slate-400 flex-none">${t.dur}d</span>
+                `;
+                sideFrag.appendChild(sRow);
+
+                // Timeline Row Background
+                const row = document.createElement('div');
+                row.className = 'absolute w-full border-b border-slate-100/90 hover:bg-indigo-50/20 transition-colors';
+                row.style.height = `${rowHeight}px`;
+                row.style.top = `${topOffset}px`;
+                bodyFrag.appendChild(row);
+
+                // Total Float Bar
+                if (showFloat && !isCrit && cT.Float > 0) {
+                    const flBar = document.createElement('div');
+                    flBar.className = 'absolute h-[8px] rounded-r bg-indigo-200/75 border border-indigo-300/80 pointer-events-none z-10';
+                    flBar.style.left = `${cT.EF * ganttZoom}px`;
+                    flBar.style.width = `${Math.max(cT.Float * ganttZoom, 2)}px`;
+                    flBar.style.top = `${topOffset + 15}px`;
+                    bodyFrag.appendChild(flBar);
+                }
+
+                const barLeft = cT.ES * ganttZoom;
+                const barWidth = Math.max(t.dur * ganttZoom, 4);
+                barPos.set(t.id, { x1: barLeft, x2: cT.EF * ganttZoom, cy: topOffset + rowHeight / 2, isCrit });
+
+                if (isZero(t.dur)) {
+                    // Diamond Milestone
+                    const ms = document.createElement('div');
+                    ms.className = 'absolute w-3.5 h-3.5 rotate-45 bg-amber-500 border border-amber-700 shadow-sm z-20 cursor-pointer';
+                    ms.style.left = `${barLeft - 7}px`;
+                    ms.style.top = `${topOffset + 12}px`;
+                    ms.addEventListener('mouseenter', e => showGanttTooltip(e, t, cT, sDate));
+                    ms.addEventListener('mousemove', e => showGanttTooltip(e, t, cT, sDate));
+                    ms.addEventListener('mouseleave', hideGanttTooltip);
+                    bodyFrag.appendChild(ms);
+                } else {
+                    // Task Bar
+                    const bar = document.createElement('div');
+                    bar.className = `absolute h-[18px] rounded shadow-sm z-20 cursor-pointer transition-opacity hover:opacity-90 ${isCrit ? 'bg-rose-500' : 'bg-indigo-500'}`;
+                    bar.style.left = `${barLeft}px`;
+                    bar.style.width = `${barWidth}px`;
+                    bar.style.top = `${topOffset + 10}px`;
+                    bar.addEventListener('mouseenter', e => showGanttTooltip(e, t, cT, sDate));
+                    bar.addEventListener('mousemove', e => showGanttTooltip(e, t, cT, sDate));
+                    bar.addEventListener('mouseleave', hideGanttTooltip);
+                    bodyFrag.appendChild(bar);
+                }
+
+                // Task Label
+                const label = document.createElement('div');
+                label.className = 'absolute text-[11px] font-bold whitespace-nowrap pointer-events-none flex items-center z-20 px-1';
+                label.textContent = t.name;
+                label.style.top = `${topOffset}px`;
+                label.style.height = `${rowHeight}px`;
+
+                if (!isZero(t.dur) && barWidth > t.name.length * 6.8 + 14) {
+                    label.style.left = `${barLeft + 5}px`;
+                    label.style.color = '#ffffff';
+                } else {
+                    const rightEdge = (showFloat && !isCrit && cT.Float > 0 ? cT.LF : cT.EF) * ganttZoom;
+                    label.style.left = `${rightEdge + (isZero(t.dur) ? 12 : 6)}px`;
+                    label.style.color = '#334155';
+                }
+                bodyFrag.appendChild(label);
+            });
+
+            // 4. SVG Dependency Arrows
+            if (showArrows) {
+                const svgNS = 'http://www.w3.org/2000/svg';
+                const svg = document.createElementNS(svgNS, 'svg');
+                svg.setAttribute('width', totalWidth);
+                svg.setAttribute('height', totalHeight);
+                svg.setAttribute('class', 'absolute top-0 left-0 pointer-events-none z-10');
+
+                const defs = document.createElementNS(svgNS, 'defs');
+                defs.innerHTML = `
+                    <marker id="arrow-norm" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                        <path d="M0,0 L6,3 L0,6 Z" fill="#94a3b8"></path>
+                    </marker>
+                    <marker id="arrow-crit" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                        <path d="M0,0 L6,3 L0,6 Z" fill="#f43f5e"></path>
+                    </marker>
+                `;
+                svg.appendChild(defs);
+
+                tasks.forEach(t => {
+                    const end = barPos.get(t.id);
+                    if (!end) return;
+                    t.preds.forEach(p => {
+                        const start = barPos.get(p.id);
+                        if (!start) return;
+                        const type = p.type || 'FS';
+                        const sx = (type === 'SS' || type === 'SF') ? start.x1 : start.x2;
+                        const ex = (type === 'FF' || type === 'SF') ? end.x2 : end.x1;
+                        const sy = start.cy;
+                        const ey = end.cy;
+                        const isCritEdge = start.isCrit && end.isCrit;
+
+                        const path = document.createElementNS(svgNS, 'path');
+                        const midX = sx + 10;
+                        const dAttr = ex >= sx + 10
+                            ? `M ${sx} ${sy} L ${midX} ${sy} L ${midX} ${ey} L ${ex} ${ey}`
+                            : `M ${sx} ${sy} L ${sx + 10} ${sy} L ${sx + 10} ${(sy + ey) / 2} L ${ex - 10} ${(sy + ey) / 2} L ${ex - 10} ${ey} L ${ex} ${ey}`;
+                        path.setAttribute('d', dAttr);
+                        path.setAttribute('fill', 'none');
+                        path.setAttribute('stroke', isCritEdge ? '#f43f5e' : '#94a3b8');
+                        path.setAttribute('stroke-width', isCritEdge ? '1.5' : '1.2');
+                        path.setAttribute('marker-end', isCritEdge ? 'url(#arrow-crit)' : 'url(#arrow-norm)');
+                        svg.appendChild(path);
+                    });
+                });
+                bodyFrag.appendChild(svg);
+            }
+
+            sidebarBody.appendChild(sideFrag);
+            body.appendChild(bodyFrag);
+        }
+
+        /* ============================================================================
+           PERT NETWORK DIAGRAM (HiDPI + REPORT REUSE)
+        ============================================================================ */
+        function drawPertOnCanvas(canvas, dpr = window.devicePixelRatio || 1) {
+            const ctx = canvas.getContext('2d');
+            if (tasks.length === 0) {
+                canvas.width = 0;
+                canvas.height = 0;
+                return { levels: [] };
+            }
+            if (scheduleDirty) calculateSchedule();
+
+            const taskLevel = {};
+            tasks.forEach(t => { taskLevel[t.id] = 0; });
+
+            let changed = true;
+            let iters = 0;
+            while (changed && iters < tasks.length * 2) {
+                changed = false;
+                iters++;
+                for (const t of tasks) {
+                    let maxP = 0;
+                    for (const p of t.preds) {
+                        const pLevel = taskLevel[p.id];
+                        if (pLevel !== undefined && pLevel >= maxP) maxP = pLevel + 1;
+                    }
+                    if (taskLevel[t.id] !== maxP) {
+                        taskLevel[t.id] = maxP;
+                        changed = true;
+                    }
+                }
+            }
+
+            const levels = [];
+            tasks.forEach(t => {
+                const l = taskLevel[t.id];
+                if (!levels[l]) levels[l] = [];
+                levels[l].push(t);
+            });
+
+            const boxW = 68;
+            const boxH = 44;
+            const gapX = 76;
+            const gapY = 48;
+            const maxLevel = levels.length;
+            const maxItems = Math.max(...levels.map(l => (l ? l.length : 0)), 1);
+
+            const logicalW = Math.min(maxLevel * (boxW + gapX) + gapX, MAX_CANVAS_DIM / dpr);
+            const logicalH = Math.min(maxItems * (boxH + gapY) + gapY, MAX_CANVAS_DIM / dpr);
+
+            canvas.width = Math.round(logicalW * dpr);
+            canvas.height = Math.round(logicalH * dpr);
+            canvas.style.width = `${logicalW}px`;
+            canvas.style.height = `${logicalH}px`;
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, logicalW, logicalH);
+
+            const coords = {};
+            levels.forEach((list, xIdx) => {
+                if (!list) return;
+                const startY = (logicalH - (list.length * (boxH + gapY) - gapY)) / 2;
+                list.forEach((t, yIdx) => {
+                    const x = gapX / 2 + xIdx * (boxW + gapX);
+                    const y = startY + yIdx * (boxH + gapY);
+                    coords[t.id] = { x, y, task: t, cT: calculatedTasks[t.id], isCritical: isZero(calculatedTasks[t.id]?.Float ?? 1) };
+                });
+            });
+
+            // Edges
+            ctx.lineWidth = 1.5;
+            tasks.forEach(t => {
+                const end = coords[t.id];
+                if (!end) return;
+                t.preds.forEach(p => {
+                    const start = coords[p.id];
+                    if (!start) return;
+                    const pType = p.type || 'FS';
+                    const isCritEdge = end.isCritical && start.isCritical;
+                    ctx.strokeStyle = isCritEdge ? '#f43f5e' : '#94a3b8';
+
+                    let sx = start.x + boxW;
+                    let sy = start.y + boxH / 2;
+                    let ex = end.x;
+                    let ey = end.y + boxH / 2;
+                    if (pType === 'SS') { sx = start.x; sy = start.y + boxH; ex = end.x; ey = end.y + boxH; }
+                    else if (pType === 'FF') { sx = start.x + boxW; sy = start.y; ex = end.x + boxW; ey = end.y; }
+
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy);
+                    ctx.bezierCurveTo(sx + gapX / 2, sy, ex - gapX / 2, ey, ex, ey);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(ex, ey);
+                    ctx.lineTo(ex - 6, ey - 3.5);
+                    ctx.lineTo(ex - 6, ey + 3.5);
+                    ctx.closePath();
+                    ctx.fillStyle = ctx.strokeStyle;
+                    ctx.fill();
+                });
+            });
+
+            // Nodes
+            Object.entries(coords).forEach(([id, c]) => {
+                ctx.fillStyle = c.isCritical ? '#fff1f2' : '#eef2ff';
+                ctx.strokeStyle = c.isCritical ? '#f43f5e' : '#6366f1';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                if (typeof ctx.roundRect === 'function') ctx.roundRect(c.x, c.y, boxW, boxH, 6);
+                else ctx.rect(c.x, c.y, boxW, boxH);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = c.isCritical ? '#be123c' : '#3730a3';
+                ctx.font = 'bold 12px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(id, c.x + boxW / 2, c.y + 15);
+
+                ctx.fillStyle = '#64748b';
+                ctx.font = '10px Inter, sans-serif';
+                ctx.fillText(`${c.task.dur}d | F:${c.cT?.Float ?? 0}`, c.x + boxW / 2, c.y + 31);
+            });
+
+            return { levels };
+        }
+
+        function renderPert() {
+            const canvas = document.getElementById('pert-canvas');
+            const matrixDiv = document.getElementById('pert-matrix');
+            const { levels } = drawPertOnCanvas(canvas, window.devicePixelRatio || 1);
+
+            const frag = document.createDocumentFragment();
+            levels.forEach((tasksInLevel, levelIdx) => {
+                if (!tasksInLevel) return;
+                const col = document.createElement('div');
+                col.className = 'flex-none w-52 bg-white border border-slate-200 shadow-sm rounded p-3 mb-2';
+                const itemsHTML = tasksInLevel.map(t => {
+                    const isCrit = isZero(calculatedTasks[t.id]?.Float ?? 1);
+                    const color = isCrit ? 'text-rose-600' : 'text-indigo-600';
+                    return `<div class="text-xs text-slate-700 mb-1 pb-1 break-words whitespace-normal" title="${escapeHTML(t.name)}"><span class="font-bold ${color}">${escapeHTML(t.id)}</span> - ${escapeHTML(t.name)}</div>`;
+                }).join('');
+                col.innerHTML = `<div class="text-xs font-bold text-slate-400 mb-2 border-b border-slate-100 pb-1 tracking-wider">LEVEL ${levelIdx}</div>${itemsHTML}`;
+                frag.appendChild(col);
+            });
+            matrixDiv.innerHTML = '';
+            matrixDiv.appendChild(frag);
+        }
+
+        /* ============================================================================
+           RESOURCE USAGE HISTOGRAM (HiDPI & BOUNDS-SAFE)
+        ============================================================================ */
+        function updateResourceSelect() {
+            const sel = document.getElementById('usage-resource-select');
+            if (!sel) return;
+            const current = sel.value;
+            const frag = document.createDocumentFragment();
+
+            const allOpt = document.createElement('option');
+            allOpt.value = 'ALL';
+            allOpt.textContent = '-- ALL RESOURCES (STACKED) --';
+            frag.appendChild(allOpt);
+
+            resources.forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r.id;
+                opt.textContent = `${r.id} - ${r.name}`;
+                frag.appendChild(opt);
+            });
+
+            sel.innerHTML = '';
+            sel.appendChild(frag);
+            if (current === 'ALL' || resourceMap.has(current)) sel.value = current;
+        }
+
+        function updateUsageZoom(val) {
+            usageZoom = parseInt(val, 10) || 50;
+            if (activeTabId !== 'resource-usage') return;
+            if (usageZoomRAF) cancelAnimationFrame(usageZoomRAF);
+            usageZoomRAF = requestAnimationFrame(() => renderResourceUsage());
+        }
+
+        function computeDailyUsage(resId) {
+            const totalSlots = Math.max(Math.ceil(projectDuration) + 1, 1);
+            const usage = new Float64Array(totalSlots);
+            for (const t of tasks) {
+                const cT = calculatedTasks[t.id];
+                if (!cT) continue;
+                const rAssigned = t.resources.find(r => r.id === resId);
+                if (!rAssigned) continue;
+                const startDay = Math.max(0, Math.floor(cT.ES));
+                const endDay = Math.min(totalSlots, Math.ceil(cT.EF));
+                const units = parseFloat(rAssigned.units) || 0;
+                for (let d = startDay; d < endDay; d++) {
+                    usage[d] = roundNum(usage[d] + units);
+                }
+            }
+            return usage;
+        }
+
+        function renderResourceUsage() {
+            const header = document.getElementById('usage-header');
+            const body = document.getElementById('usage-body');
+            const canvas = document.getElementById('usage-canvas');
+            const ctx = canvas.getContext('2d');
+            const resId = document.getElementById('usage-resource-select').value;
+
+            header.innerHTML = '';
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (tasks.length === 0 || resources.length === 0) return;
+            if (scheduleDirty) calculateSchedule();
+
+            buildTimelineHeader(header, dom.defStart.value, projectDuration, usageZoom);
+
+            const totalDays = Math.ceil(projectDuration) + 4;
+            const dpr = window.devicePixelRatio || 1;
+            const totalWidth = Math.min(totalDays * usageZoom, MAX_CANVAS_DIM / dpr);
+            const bgSize = usageZoom >= 30 ? usageZoom : (usageZoom >= 12 ? usageZoom * 7 : 0);
+
+            body.style.width = `${totalWidth}px`;
+            body.style.backgroundSize = bgSize > 0 ? `${bgSize}px 100%` : 'none';
+
+            const container = document.getElementById('usage-scroll-container');
+            const baseCh = Math.max(container.clientHeight - 60, 400);
+            const chartCenterX = Math.max((projectDuration * usageZoom) / 2, 200);
+
+            const listToDraw = resId === 'ALL' ? resources : [resourceMap.get(resId)].filter(Boolean);
+            const isStacked = resId === 'ALL';
+            const rowH = isStacked ? 185 : baseCh;
+            const logicalH = Math.min(Math.max(listToDraw.length * rowH, baseCh), MAX_CANVAS_DIM / dpr);
+
+            canvas.width = Math.round(totalWidth * dpr);
+            canvas.height = Math.round(logicalH * dpr);
+            canvas.style.width = `${totalWidth}px`;
+            canvas.style.height = `${logicalH}px`;
+            body.style.height = `${logicalH}px`;
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            listToDraw.forEach((res, rIdx) => {
+                const maxLimit = res.max || 1;
+                const usage = computeDailyUsage(res.id);
+                let peak = maxLimit;
+                for (let i = 0; i < usage.length; i++) if (usage[i] > peak) peak = usage[i];
+                const maxVal = peak + 0.5;
+
+                const startY = rIdx * rowH;
+                const topPad = isStacked ? 42 : 52;
+                const botPad = 20;
+                const ch = rowH - topPad - botPad;
+                const limitY = startY + topPad + (1 - maxLimit / maxVal) * ch;
+
+                // Max Limit Dashed Line
+                ctx.strokeStyle = '#f43f5e';
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, limitY);
+                ctx.lineTo(totalWidth, limitY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = '#f43f5e';
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(`MAX (${maxLimit})`, 8, limitY - 5);
+
+                // Resource Title
+                ctx.font = isStacked ? 'bold 13px Inter, sans-serif' : 'bold 15px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#334155';
+                ctx.fillText(`${res.name} (${res.id})`, chartCenterX, startY + 24);
+                ctx.textAlign = 'left';
+
+                // Daily Load Bars
+                for (let i = 0; i < usage.length; i++) {
+                    const val = usage[i];
+                    if (val <= 0) continue;
+                    const barW = usageZoom >= 30 ? usageZoom - 4 : (usageZoom >= 12 ? usageZoom - 1 : usageZoom);
+                    const barH = (val / maxVal) * ch;
+                    const x = i * usageZoom + (usageZoom >= 30 ? 2 : 0);
+                    const y = startY + topPad + ch - barH;
+
+                    ctx.fillStyle = val > maxLimit + EPS ? '#f43f5e' : '#3b82f6';
+                    ctx.fillRect(x, y, Math.max(barW, 1), barH);
+
+                    if (usageZoom >= 30) {
+                        ctx.fillStyle = '#1e293b';
+                        ctx.textAlign = 'center';
+                        ctx.font = 'bold 10px Inter, sans-serif';
+                        ctx.fillText(val.toFixed(1), x + barW / 2, y - 5);
+                        ctx.textAlign = 'left';
+                    }
+                }
+
+                if (isStacked) {
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(0, startY + rowH);
+                    ctx.lineTo(totalWidth, startY + rowH);
+                    ctx.stroke();
+                }
+            });
+        }
+
+        /* ============================================================================
+           COMPLIANCE ANALYSIS & UPGRADED ADVISORY SCHEDULE WIZARD (NO AUTO-ACTION)
+        ============================================================================ */
+        function analyzeProjectCompliance() {
+            if (scheduleDirty) calculateSchedule();
+
+            const sDate = parseISODateLocal(dom.defStart.value);
+            const finishDate = addDays(sDate, projectDuration);
+            const critTasks = tasks.filter(t => isZero(calculatedTasks[t.id]?.Float ?? 1));
+
+            // 1. Target Date Compliance
+            let hasTargetDate = false;
+            let targetDateObj = null;
+            let daysOverTarget = 0;
+            if (dom.defTarget.value) {
+                hasTargetDate = true;
+                targetDateObj = parseISODateLocal(dom.defTarget.value);
+                daysOverTarget = diffDays(targetDateObj, finishDate);
+            }
+
+            // 2. Target Budget Compliance
+            const rawBudget = parseFloat(dom.defBudget.value);
+            const hasTargetBudget = !isNaN(rawBudget) && rawBudget > 0;
+            const targetBudget = hasTargetBudget ? rawBudget : 0;
+            const budgetVariance = hasTargetBudget ? roundNum(totalProjectCost - targetBudget) : 0; // >0 means over budget
+            const isOverBudget = hasTargetBudget && budgetVariance > EPS;
+
+            // 3. Resource Overallocation Windows
+            const conflictBlocks = [];
+            resources.forEach(res => {
+                const usage = computeDailyUsage(res.id);
+                const maxU = res.max || 1;
+                let inRange = false;
+                let rangeStart = 0;
+                let peak = 0;
+
+                const pushRange = (startD, endD, peakU) => {
+                    const overlapping = tasks.filter(t => {
+                        const cT = calculatedTasks[t.id];
+                        return cT && t.resources.some(r => r.id === res.id) && cT.ES < endD + 1 && cT.EF > startD;
+                    });
+                    const shiftable = overlapping
+                        .filter(t => (calculatedTasks[t.id]?.Float || 0) > EPS)
+                        .sort((a, b) => calculatedTasks[b.id].Float - calculatedTasks[a.id].Float);
+
+                    conflictBlocks.push({
+                        res,
+                        startD,
+                        endD,
+                        peakU: roundNum(peakU),
+                        maxU,
+                        shiftable
+                    });
+                };
+
+                for (let d = 0; d < usage.length; d++) {
+                    if (usage[d] > maxU + EPS) {
+                        if (!inRange) {
+                            inRange = true;
+                            rangeStart = d;
+                            peak = usage[d];
+                        } else if (usage[d] > peak) {
+                            peak = usage[d];
+                        }
+                    } else if (inRange) {
+                        pushRange(rangeStart, d - 1, peak);
+                        inRange = false;
+                    }
+                }
+                if (inRange) pushRange(rangeStart, usage.length - 1, peak);
+            });
+
+            const isPastTargetDate = hasTargetDate && daysOverTarget > 0;
+            const isOptimized = conflictBlocks.length === 0 && !hasCycle;
+            const hasAdvisoryFlags = isPastTargetDate || isOverBudget || !isOptimized;
+
+            return {
+                sDate,
+                finishDate,
+                critTasks,
+                hasTargetDate,
+                targetDateObj,
+                daysOverTarget,
+                isPastTargetDate,
+                hasTargetBudget,
+                targetBudget,
+                budgetVariance,
+                isOverBudget,
+                conflictBlocks,
+                isOptimized,
+                hasAdvisoryFlags
+            };
+        }
+
+        function runWizard() {
+            if (tasks.length === 0) {
+                showToast('Add tasks first to run the Advisory Wizard.');
+                return;
+            }
+            const comp = analyzeProjectCompliance();
+            const { sDate, finishDate, critTasks, conflictBlocks } = comp;
+
+            // 1. Target Date Compliance Banner
+            let targetDateHTML = '<span class="text-slate-500">No Target Date set in Project Charter.</span>';
+            if (comp.hasTargetDate) {
+                if (comp.isPastTargetDate) {
+                    targetDateHTML = `<span class="text-rose-700 font-bold">⚠ Behind Target by ${comp.daysOverTarget} day(s)</span> — Projected Finish: ${finishDate.toLocaleDateString()} vs Target: ${comp.targetDateObj.toLocaleDateString()}.`;
+                } else {
+                    targetDateHTML = `<span class="text-emerald-700 font-bold">✅ On Track (${Math.abs(comp.daysOverTarget)} day(s) buffer)</span> — Projected Finish: ${finishDate.toLocaleDateString()}.`;
+                }
+            }
+
+            // 2. Target Budget Compliance Banner
+            let targetBudgetHTML = '<span class="text-slate-500">No Target Budget set in Project Charter.</span>';
+            if (comp.hasTargetBudget) {
+                const pct = ((totalProjectCost / comp.targetBudget) * 100).toFixed(1);
+                if (comp.isOverBudget) {
+                    targetBudgetHTML = `<span class="text-rose-700 font-bold">⚠ Over Budget by $${comp.budgetVariance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span> (${pct}% of $${comp.targetBudget.toLocaleString()} target). Avoid paid crashing unless budget is increased; prefer fast-tracking or scope optimization.`;
+                } else {
+                    const remaining = roundNum(comp.targetBudget - totalProjectCost);
+                    targetBudgetHTML = `<span class="text-emerald-700 font-bold">✅ Within Budget ($${remaining.toLocaleString(undefined, { minimumFractionDigits: 2 })} headroom)</span> (${pct}% of $${comp.targetBudget.toLocaleString()} target).`;
+                }
+            }
+
+            // 3. Resource Overallocation & Leveling Advice
+            let resourceAdviceHTML = '';
+            if (conflictBlocks.length === 0) {
+                resourceAdviceHTML = '<div class="p-3 bg-emerald-50 border border-emerald-200 rounded text-emerald-800 text-xs font-medium">✅ No resource overallocations detected across the entire timeline.</div>';
+            } else {
+                resourceAdviceHTML = conflictBlocks.map(cb => {
+                    const d1 = addDays(sDate, cb.startD).toLocaleDateString();
+                    const d2 = addDays(sDate, cb.endD).toLocaleDateString();
+                    const advice = cb.shiftable.length > 0
+                        ? `Leveling advice: Delay non-critical task(s) ${cb.shiftable.map(t => `<strong>${escapeHTML(t.id)}</strong> (Float: ${calculatedTasks[t.id].Float}d)`).join(', ')} within their available float to eliminate this spike without delaying the project.`
+                        : `All overlapping tasks are on the Critical Path. Consider assigning additional ${escapeHTML(cb.res.id)} capacity (currently Max ${cb.maxU}) or splitting work.`;
+                    return `
+                        <div class="p-3 bg-rose-50/70 border border-rose-200 rounded text-xs space-y-1">
+                            <div class="font-bold text-rose-800">🔴 ${escapeHTML(cb.res.name)} (${escapeHTML(cb.res.id)}): Peak ${cb.peakU} / Max ${cb.maxU} units — Day ${cb.startD + 1} to ${cb.endD + 1} (${d1} – ${d2})</div>
+                            <div class="text-slate-700">${advice}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 4. Least-Cost Crashing Recommendations (Critical Path First)
+            const crashCandidates = critTasks
+                .filter(t => t.crashable && roundNum(t.dur - Math.min(t.minDur ?? t.dur, t.dur)) > 0)
+                .map(t => {
+                    const minD = Math.min(t.minDur ?? t.dur, t.dur);
+                    const maxSave = roundNum(t.dur - minD);
+                    const slope = Number(t.crashCostPerDay) || 0;
+                    return { task: t, maxSave, slope, totalExtra: roundNum(maxSave * slope) };
+                })
+                .sort((a, b) => a.slope - b.slope);
+
+            const nearCritical = tasks.filter(t => {
+                const fl = calculatedTasks[t.id]?.Float ?? 0;
+                return fl > EPS && fl <= 3;
+            });
+
+            let crashHTML = '';
+            if (crashCandidates.length === 0) {
+                crashHTML = '<div class="p-3 bg-slate-50 border border-slate-200 rounded text-slate-600 text-xs">No critical-path tasks are currently marked as crashable. Click the <strong>CRASHING</strong> cell on critical tasks in the Assignment tab to define acceleration options and daily costs.</div>';
+            } else {
+                const rows = crashCandidates.map((c, i) => `
+                    <tr class="border-b border-slate-100">
+                        <td class="p-2 font-bold text-indigo-700">#${i + 1}</td>
+                        <td class="p-2 font-mono font-bold">${escapeHTML(c.task.id)}</td>
+                        <td class="p-2">${escapeHTML(c.task.name)}</td>
+                        <td class="p-2 font-mono text-center">${c.maxSave}d</td>
+                        <td class="p-2 font-mono text-right font-bold text-amber-700">$${c.slope.toLocaleString()}/d</td>
+                        <td class="p-2 text-slate-600">${escapeHTML(c.task.crashExtraRes || 'Not specified')}</td>
+                    </tr>
+                `).join('');
+
+                const nearWarn = nearCritical.length > 0
+                    ? `<div class="mt-2 p-2.5 bg-amber-50 border border-amber-200 rounded text-xs text-amber-900"><strong>⚠ Parallel Path Watch:</strong> Non-critical task(s) ${nearCritical.map(t => `<strong>${escapeHTML(t.id)}</strong> (${calculatedTasks[t.id].Float}d float)`).join(', ')} are near-critical. Crashing beyond their float will create a new critical path.</div>`
+                    : '';
+
+                crashHTML = `
+                    <div class="overflow-x-auto border border-slate-200 rounded">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead class="bg-slate-100 text-slate-600">
+                                <tr>
+                                    <th class="p-2">Order</th>
+                                    <th class="p-2">ID</th>
+                                    <th class="p-2">Critical Task</th>
+                                    <th class="p-2 text-center">Max Save</th>
+                                    <th class="p-2 text-right">Cost Slope</th>
+                                    <th class="p-2">Extra Resource / Method</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                    ${nearWarn}
+                `;
+            }
+
+            // 5. Fast-Tracking Candidates (FS dependencies on Critical Path)
+            const fastTrackItems = [];
+            critTasks.forEach(t => {
+                if (t.dur < 3) return;
+                t.preds.forEach(p => {
+                    if ((p.type || 'FS') === 'FS' && isZero(calculatedTasks[p.id]?.Float ?? 1)) {
+                        fastTrackItems.push(`Overlap critical tasks <strong>${escapeHTML(p.id)} → ${escapeHTML(t.id)}</strong> (${escapeHTML(t.name)}) by converting FS to <strong>SS with lag</strong> if partial handoff is feasible.`);
+                    }
+                });
+            });
+
+            const fastTrackHTML = fastTrackItems.length > 0
+                ? `<ul class="list-disc pl-5 space-y-1 text-xs text-slate-700">${fastTrackItems.map(item => `<li>${item}</li>`).join('')}</ul>`
+                : '<div class="text-xs text-slate-500">No major critical Finish-to-Start (FS) fast-tracking candidates identified.</div>';
+
+            document.getElementById('wizard-content').innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                        <div class="text-[11px] font-bold text-slate-400">CALC DURATION</div>
+                        <div class="text-base font-bold ${comp.isPastTargetDate ? 'text-rose-600' : 'text-slate-800'}">${projectDuration} Days</div>
+                    </div>
+                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                        <div class="text-[11px] font-bold text-slate-400">ESTIMATED COST</div>
+                        <div class="text-base font-bold ${comp.isOverBudget ? 'text-rose-600' : 'text-indigo-700'}">$${totalProjectCost.toLocaleString()}</div>
+                    </div>
+                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                        <div class="text-[11px] font-bold text-slate-400">CRITICAL TASKS</div>
+                        <div class="text-base font-bold text-rose-600">${critTasks.length} / ${tasks.length}</div>
+                    </div>
+                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                        <div class="text-[11px] font-bold text-slate-400">OVERALLOCATIONS</div>
+                        <div class="text-base font-bold ${conflictBlocks.length > 0 ? 'text-rose-600' : 'text-emerald-600'}">${conflictBlocks.length} Window(s)</div>
+                    </div>
+                </div>
+
+                <div class="p-3.5 bg-indigo-50/50 border border-indigo-100 rounded-lg text-xs space-y-1.5">
+                    <div><strong class="text-indigo-900">Target Date Compliance:</strong> ${targetDateHTML}</div>
+                    <div><strong class="text-indigo-900">Target Budget Compliance:</strong> ${targetBudgetHTML}</div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">1. Resource Overallocation &amp; Leveling Advice</h4>
+                    <div class="space-y-2">${resourceAdviceHTML}</div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">2. Least-Cost Crashing Strategy (Ranked by $/Day)</h4>
+                    ${crashHTML}
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">3. Fast-Tracking Opportunities (No Direct Cost)</h4>
+                    ${fastTrackHTML}
+                </div>
+            `;
+
+            document.getElementById('wizard-modal').classList.remove('hidden');
+        }
+
+        /* ============================================================================
+           OFFSCREEN CHART RENDERERS FOR EXECUTIVE PORTRAIT REPORT (PAGE-FITTED)
+        ============================================================================ */
+        function generateGanttImageForReport() {
+            if (tasks.length === 0) return null;
+            const canvas = document.createElement('canvas');
+            const dpr = 2;
+            const leftColW = 175;
+            const chartW = 465;
+            const totalW = leftColW + chartW + 16;
+            const rowH = 26;
+            const headerH = 34;
+            const totalH = headerH + tasks.length * rowH + 20;
+
+            canvas.width = totalW * dpr;
+            canvas.height = totalH * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, totalW, totalH);
+
+            // Header bar
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(0, 0, totalW, headerH);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.strokeRect(0, 0, totalW, headerH);
+
+            ctx.fillStyle = '#475569';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText('TASK', 10, 21);
+
+            const durSpan = Math.max(projectDuration, 1);
+            const pxPerDay = chartW / (durSpan + 1);
+            const ticks = Math.min(8, Math.max(2, Math.ceil(durSpan)));
+            const stepDays = Math.max(1, Math.ceil(durSpan / ticks));
+
+            for (let d = 0; d <= durSpan; d += stepDays) {
+                const x = leftColW + d * pxPerDay;
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.moveTo(x, headerH);
+                ctx.lineTo(x, totalH - 10);
+                ctx.stroke();
+
+                ctx.fillStyle = '#64748b';
+                ctx.font = '10px Inter, sans-serif';
+                ctx.fillText(`D${d}`, x + 2, 21);
+            }
+
+            tasks.forEach((t, idx) => {
+                const cT = calculatedTasks[t.id];
+                const y = headerH + idx * rowH;
+                const isCrit = isZero(cT.Float);
+
+                if (idx % 2 === 1) {
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(0, y, totalW, rowH);
+                }
+
+                // Task label
+                ctx.fillStyle = '#1e293b';
+                ctx.font = '10px Inter, sans-serif';
+                const label = `[${t.id}] ${t.name}`.slice(0, 24);
+                ctx.fillText(label, 8, y + 16);
+
+                // Float bar
+                if (!isCrit && cT.Float > 0) {
+                    ctx.fillStyle = '#c7d2fe';
+                    ctx.fillRect(leftColW + cT.EF * pxPerDay, y + 10, cT.Float * pxPerDay, 6);
+                }
+
+                // Task bar or Milestone
+                if (isZero(t.dur)) {
+                    const mx = leftColW + cT.ES * pxPerDay;
+                    const my = y + rowH / 2;
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.beginPath();
+                    ctx.moveTo(mx, my - 5);
+                    ctx.lineTo(mx + 5, my);
+                    ctx.lineTo(mx, my + 5);
+                    ctx.lineTo(mx - 5, my);
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = isCrit ? '#f43f5e' : '#4f46e5';
+                    const bx = leftColW + cT.ES * pxPerDay;
+                    const bw = Math.max(t.dur * pxPerDay, 4);
+                    ctx.fillRect(bx, y + 6, bw, 14);
+                }
+
+                ctx.strokeStyle = '#f1f5f9';
+                ctx.beginPath();
+                ctx.moveTo(0, y + rowH);
+                ctx.lineTo(totalW, y + rowH);
+                ctx.stroke();
+            });
+
+            // Vertical divider
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.moveTo(leftColW, 0);
+            ctx.lineTo(leftColW, totalH - 10);
+            ctx.stroke();
+
+            return { dataUrl: canvas.toDataURL('image/png'), width: totalW, height: totalH };
+        }
+
+        function generatePertImageForReport() {
+            if (tasks.length === 0) return null;
+            const canvas = document.createElement('canvas');
+            const dpr = 2;
+            drawPertOnCanvas(canvas, dpr);
+            if (canvas.width === 0) return null;
+            return {
+                dataUrl: canvas.toDataURL('image/png'),
+                width: Math.round(canvas.width / dpr),
+                height: Math.round(canvas.height / dpr)
+            };
+        }
+
+        /** Computes Word-safe pixel & point dimensions so images never overflow A4 Portrait margins. */
+        function fitImageToPortraitWord(imgObj, maxWidthPx = 620, maxHeightPx = 420) {
+            if (!imgObj) return null;
+            const scaleW = maxWidthPx / imgObj.width;
+            const scaleH = maxHeightPx / imgObj.height;
+            const scale = Math.min(1, scaleW, scaleH);
+            const pxW = Math.max(1, Math.round(imgObj.width * scale));
+            const pxH = Math.max(1, Math.round(imgObj.height * scale));
+            const ptW = Math.round(pxW * 0.75);
+            const ptH = Math.round(pxH * 0.75);
+            return { dataUrl: imgObj.dataUrl, pxW, pxH, ptW, ptH };
+        }
+
+        /* ============================================================================
+           SAVE, LOAD, EXPORT (JSON, CSV, JPG, EXECUTIVE PORTRAIT DOC) & PRINT
+        ============================================================================ */
+        function getProjectDataObj() {
+            return {
+                name: dom.defName.value,
+                versionMajor: versionMajor,
+                versionMinor: versionMinor,
+                version: getVersionString(),
+                versionHistory: versionHistory,
+                startDate: dom.defStart.value,
+                targetDate: dom.defTarget.value,
+                targetBudget: dom.defBudget.value !== '' ? (parseFloat(dom.defBudget.value) || 0) : '',
+                manager: dom.defManager.value,
+                sponsor: dom.defSponsor.value,
+                team: [dom.defTeam1.value, dom.defTeam2.value, dom.defTeam3.value],
+                targets: projectTargets,
+                risks: projectRisks,
+                tasks: tasks,
+                resources: resources
+            };
+        }
+
+        function applyProjectData(data) {
+            if (!data || typeof data !== 'object') throw new Error('Invalid project structure');
+
+            dom.defName.value = typeof data.name === 'string' ? data.name : '';
+            const loadedMajor = parseInt(data.versionMajor, 10);
+            const loadedMinor = parseInt(data.versionMinor, 10);
+            versionMajor = (!isNaN(loadedMajor) && loadedMajor >= 0) ? loadedMajor : 1;
+            versionMinor = (!isNaN(loadedMinor) && loadedMinor >= 0) ? loadedMinor : 0;
+
+            if (Array.isArray(data.versionHistory) && data.versionHistory.length > 0) {
+                versionHistory = data.versionHistory
+                    .filter(v => v && v.major !== undefined)
+                    .map(v => ({
+                        major: parseInt(v.major, 10) || 1,
+                        version: `${parseInt(v.major, 10) || 1}_00`,
+                        date: String(v.date || toISODateLocal(new Date())),
+                        note: String(v.note || 'Major baseline')
+                    }));
+            } else {
+                versionHistory = [{
+                    major: versionMajor,
+                    version: `${versionMajor}_00`,
+                    date: toISODateLocal(new Date()),
+                    note: 'Loaded project baseline'
+                }];
+            }
+            syncVersionUI();
+
+            dom.defStart.value = typeof data.startDate === 'string' ? data.startDate : toISODateLocal(new Date());
+            dom.defTarget.value = typeof data.targetDate === 'string' ? data.targetDate : '';
+            dom.defBudget.value = (data.targetBudget !== undefined && data.targetBudget !== null && data.targetBudget !== '')
+                ? data.targetBudget
+                : '';
+            dom.defManager.value = typeof data.manager === 'string' ? data.manager : '';
+            dom.defSponsor.value = typeof data.sponsor === 'string' ? data.sponsor : '';
+
+            const team = Array.isArray(data.team) ? data.team : [];
+            dom.defTeam1.value = typeof team[0] === 'string' ? team[0] : '';
+            dom.defTeam2.value = typeof team[1] === 'string' ? team[1] : '';
+            dom.defTeam3.value = typeof team[2] === 'string' ? team[2] : '';
+
+            // Structured targets (backward-compatible with legacy string format)
+            if (Array.isArray(data.targets)) {
+                projectTargets = data.targets
+                    .filter(t => t && typeof t === 'object')
+                    .map(t => ({
+                        definition: String(t.definition || ''),
+                        metric: String(t.metric || ''),
+                        level: String(t.level || '')
+                    }));
+            } else if (typeof data.targets === 'string' && data.targets.trim()) {
+                projectTargets = [{ definition: data.targets.trim(), metric: '', level: '' }];
+            } else {
+                projectTargets = [];
+            }
+
+            // Structured risks (backward-compatible with legacy string format)
+            if (Array.isArray(data.risks)) {
+                projectRisks = data.risks
+                    .filter(r => r && typeof r === 'object')
+                    .map(r => ({
+                        risk: String(r.risk || ''),
+                        mitigation: String(r.mitigation || '')
+                    }));
+            } else if (typeof data.risks === 'string' && data.risks.trim()) {
+                projectRisks = [{ risk: data.risks.trim(), mitigation: '' }];
+            } else {
+                projectRisks = [];
+            }
+
+            resources = Array.isArray(data.resources)
+                ? data.resources
+                    .filter(r => r && typeof r.id === 'string' && r.id.trim())
+                    .map(r => ({
+                        id: r.id.trim().toUpperCase(),
+                        name: String(r.name || r.id).trim(),
+                        max: Math.max(0.1, parseFloat(r.max) || 1),
+                        cost: Math.max(0, parseFloat(r.cost) || 0)
+                    }))
+                : [];
+
+            tasks = Array.isArray(data.tasks)
+                ? data.tasks
+                    .filter(t => t && t.id !== undefined && String(t.id).trim() !== '')
+                    .map(t => {
+                        const dur = Math.max(0, parseFloat(t.dur) || 0);
+                        const rawMin = parseFloat(t.minDur);
+                        return {
+                            id: String(t.id).trim(),
+                            name: String(t.name || ''),
+                            dur: dur,
+                            preds: Array.isArray(t.preds)
+                                ? t.preds.filter(p => p && p.id).map(p => ({
+                                    id: String(p.id),
+                                    type: ['FS', 'SS', 'FF', 'SF'].includes(p.type) ? p.type : 'FS',
+                                    lag: parseInt(p.lag, 10) || 0
+                                }))
+                                : [],
+                            resources: Array.isArray(t.resources)
+                                ? t.resources.filter(r => r && r.id).map(r => ({
+                                    id: String(r.id),
+                                    units: Math.max(0.1, parseFloat(r.units) || 1)
+                                }))
+                                : [],
+                            crashable: Boolean(t.crashable),
+                            minDur: (!isNaN(rawMin) && rawMin >= 0) ? Math.min(rawMin, dur) : dur,
+                            crashCostPerDay: Math.max(0, parseFloat(t.crashCostPerDay) || 0),
+                            crashExtraRes: String(t.crashExtraRes || '')
+                        };
+                    })
+                : [];
+
+            rebuildIndexes();
+            scheduleDirty = true;
+        }
+
+        function showSaveModal() {
+            document.getElementById('save-modal').classList.remove('hidden');
+        }
+
+        function closeSaveModal() {
+            document.getElementById('save-modal').classList.add('hidden');
+        }
+
+        function downloadFile(url, filename, revoke = false) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            if (revoke) {
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+            }
+        }
+
+        function exportJPG() {
+            let targetId = '';
+            let label = '';
+            if (activeTabId === 'gantt') { targetId = 'gantt-export-root'; label = 'GANTT'; }
+            else if (activeTabId === 'pert') { targetId = 'view-pert'; label = 'PERT'; }
+            else if (activeTabId === 'resource-usage') { targetId = 'usage-scroll-container'; label = 'RESOURCE_USAGE'; }
+            else {
+                showToast('Please open Gantt, PERT, or Resource Usage tab to export a chart JPG.');
+                closeSaveModal();
+                return;
+            }
+
+            const el = document.getElementById(targetId);
+            showToast('Generating high-res JPG... Please wait.');
+            document.body.classList.add('export-mode');
+
+            setTimeout(() => {
+                html2canvas(el, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    width: el.scrollWidth,
+                    height: el.scrollHeight
+                }).then(canvas => {
+                    document.body.classList.remove('export-mode');
+                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                    downloadFile(imgData, `Project_${label}_v${getVersionString()}.jpg`);
+                    showToast('JPG Exported.');
+                    closeSaveModal();
+                }).catch(() => {
+                    document.body.classList.remove('export-mode');
+                    showToast('Failed to generate JPG.');
+                    closeSaveModal();
+                });
+            }, 400);
+        }
+
+        // Self-contained DOCX export, preserving all original scheduling and JSON logic.
+        function charterEsc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+        function charterRun(v,bold=false,size=19,color='17243A'){
+            return `<w:r><w:rPr><w:rFonts w:ascii="Aptos" w:hAnsi="Aptos"/><w:sz w:val="${size}"/>${bold?'<w:b/>':''}<w:color w:val="${color}"/></w:rPr><w:t xml:space="preserve">${charterEsc(v)}</w:t></w:r>`;
+        }
+        function charterPara(v,kind='normal'){
+            const head=kind==='section',title=kind==='title';
+            const borders=head?'<w:pBdr><w:bottom w:val="single" w:sz="9" w:space="3" w:color="0F766E"/></w:pBdr>':'';
+            return `<w:p><w:pPr><w:spacing w:before="${head?140:0}" w:after="${head?70:35}" w:line="220"/>${borders}${head?'<w:keepNext/>':''}</w:pPr>${charterRun(v,head||title,title?34:head?21:19,head?'0F172A':'17243A')}</w:p>`;
+        }
+        function charterHeader(name,version,start,target){
+            // Top and bottom horizontal rules bracket the whole heading.
+            const border='<w:pBdr><w:top w:val="single" w:sz="13" w:space="7" w:color="0F172A"/><w:bottom w:val="single" w:sz="13" w:space="7" w:color="0F172A"/></w:pBdr>';
+            const label=charterRun('PROJECT CHARTER  |  BASELINE REPORT',true,17,'0F766E');
+            const project=charterRun(name||'Untitled project',true,39,'0F172A');
+            const meta=charterRun(`Version v${version}   |   Start ${start||'Not set'}   |   Target ${target||'Not set'}`,false,17,'475569');
+            return `<w:p><w:pPr><w:spacing w:before="0" w:after="155"/>${border}</w:pPr>${label}<w:r><w:br/></w:r>${project}<w:r><w:br/></w:r>${meta}</w:p>`;
+        }
+        function charterTable(headers,rows,widths){
+            const total=widths.reduce((a,b)=>a+b,0);
+            const row=(cells,i)=>`<w:tr><w:trPr>${i===0?'<w:tblHeader/>':'<w:cantSplit/>'}</w:trPr>${cells.map((v,j)=>`<w:tc><w:tcPr><w:tcW w:w="${widths[j]}" w:type="dxa"/><w:tcMar><w:top w:w="38" w:type="dxa"/><w:bottom w:w="38" w:type="dxa"/><w:left w:w="65" w:type="dxa"/><w:right w:w="65" w:type="dxa"/></w:tcMar><w:tcBorders><w:bottom w:val="single" w:sz="3" w:color="CBD5E1"/><w:top w:val="single" w:sz="3" w:color="CBD5E1"/><w:left w:val="single" w:sz="3" w:color="CBD5E1"/><w:right w:val="single" w:sz="3" w:color="CBD5E1"/></w:tcBorders></w:tcPr><w:p><w:pPr><w:spacing w:after="0" w:line="220"/></w:pPr>${charterRun(v,i===0,19)}</w:p></w:tc>`).join('')}</w:tr>`;
+            return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${[headers,...rows].map(row).join('')}</w:tbl>`;
+        }
+        function charterZip(entries){
+            const enc=new TextEncoder(),parts=[],central=[];let offset=0;
+            const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+            const crcOf=data=>{let c=-1;for(const b of data){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^-1)>>>0;};
+            for(const [name,data] of Object.entries(entries)){
+                const n=enc.encode(name),d=typeof data==='string'?enc.encode(data):data,crc=crcOf(d);
+                const local=new Uint8Array([80,75,3,4,20,0,0,0,0,0,0,0,0,0,...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),0,0]);
+                const cd=new Uint8Array([80,75,1,2,20,0,20,0,0,0,0,0,0,0,0,0,...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(offset)]);
+                parts.push(local,n,d);central.push(cd,n);offset+=local.length+n.length+d.length;
+            }
+            const size=central.reduce((a,b)=>a+b.length,0),count=Object.keys(entries).length;
+            return new Blob([...parts,...central,new Uint8Array([80,75,5,6,0,0,0,0,...u16(count),...u16(count),...u32(size),...u32(offset),0,0])],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+        }
+        function charterPicture(id,img){
+            const maxW=10000*635,maxH=11000*635,ow=img.width*9525,oh=img.height*9525,scale=Math.min(maxW/ow,maxH/oh),w=Math.round(ow*scale),h=Math.round(oh*scale);
+            return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="65"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${w}" cy="${h}"/><wp:docPr id="${id}" name="Chart ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="Chart"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+        }
+        function charterSignature(manager,sponsor){
+            const cell=(label,name)=>`<w:tc><w:tcPr><w:tcW w:w="4700" w:type="dxa"/><w:tcBorders><w:top w:val="single" w:sz="7" w:color="17243A"/></w:tcBorders></w:tcPr><w:p>${charterRun(label,true)}</w:p><w:p>${charterRun(name)}</w:p><w:p>${charterRun('Signature: ________________________')}</w:p><w:p>${charterRun('Date: ___________________________')}</w:p></w:tc>`;
+            return `<w:tbl><w:tblPr><w:tblW w:w="10000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="4700"/><w:gridCol w:w="600"/><w:gridCol w:w="4700"/></w:tblGrid><w:tr>${cell('Project manager / leader',manager)}<w:tc><w:p/></w:tc>${cell('Project sponsor',sponsor)}</w:tr></w:tbl>`;
+        }
+        function exportCharterDocx(){
+            closeSaveModal();
+            try{
+                if(scheduleDirty)calculateSchedule();
+                const data=getProjectDataObj(),comp=analyzeProjectCompliance(),start=parseISODateLocal(data.startDate),manager=data.manager||'Not assigned',sponsor=data.sponsor||'Not assigned';
+                const money=n=>'$'+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+                let body=charterHeader(data.name,getVersionString(),data.startDate,data.targetDate);
+                body+=charterPara('Project leadership','section');
+                body+=charterTable(['Role','Name / members'],[['Project manager / leader',manager],['Project sponsor',sponsor],['Core team members',(data.team||[]).filter(Boolean).join(', ')||'Not specified']],[2700,7300]);
+                body+=charterPara('1. Baseline summary','section');
+                body+=charterTable(['Item','Value','Item','Value'],[['Start date',data.startDate||'–','Target date',data.targetDate||'–'],['Duration',projectDuration+' days','Estimated finish',toISODateLocal(comp.finishDate)],['Target budget',data.targetBudget===''||data.targetBudget==null?'Not set':money(data.targetBudget),'Estimated cost',money(totalProjectCost)]],[1850,3150,1850,3150]);
+                body+=charterPara('2. Project targets','section')+charterTable(['Target','Metric','Required level'],projectTargets.map(t=>[t.definition,t.metric,t.level]),[4100,3200,2700]);
+                body+=charterPara('3. Risk register','section')+charterTable(['Risk','Mitigation / contingency'],projectRisks.map(r=>[r.risk,r.mitigation]),[4200,5800]);
+                const media={},rels=[];let nextId=2;
+                const addDiagram=(title,img)=>{
+                    body+=charterPara(title,'section');if(!img||!img.dataUrl)return;
+                    const id=nextId++,raw=atob(img.dataUrl.split(',')[1]),bytes=new Uint8Array(raw.length);
+                    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+                    media[`word/media/diagram${id}.png`]=bytes;
+                    rels.push(`<Relationship Id="rId${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/diagram${id}.png"/>`);
+                    body+=charterPicture(id,img);
+                };
+                addDiagram('4. Gantt schedule',generateGanttImageForReport());addDiagram('5. PERT network',generatePertImageForReport());
+                body+=charterPara('6. Task schedule and estimated cost','section');
+                body+=charterTable(['ID','Task','Days','Start','Finish','Cost','Float'],tasks.map(t=>{const c=calculatedTasks[t.id];return[t.id,t.name,t.dur,toISODateLocal(addDays(start,c.ES)),toISODateLocal(addDays(start,c.EF)),money(t.cost),c.Float];}),[650,2850,850,1650,1650,1450,900]);
+                body+=charterPara('7. Resource utilisation','section')+charterTable(['Resource','Capacity','Peak usage','Cost / day'],resources.map(r=>{let peak=0;for(const v of computeDailyUsage(r.id))peak=Math.max(peak,v);return[`${r.id} – ${r.name}`,r.max,peak,money(r.cost)];}),[4200,1750,1900,2150]);
+                body+=charterPara('8. Exceptions and advisory notes','section');
+                const notes=[];if(comp.isPastTargetDate)notes.push(`Schedule exceeds target by ${comp.daysOverTarget} days.`);if(comp.isOverBudget)notes.push(`Estimated cost exceeds budget by ${money(comp.budgetVariance)}.`);if(comp.conflictBlocks.length)notes.push(`${comp.conflictBlocks.length} resource overallocation window(s).`);if(hasCycle)notes.push('Circular dependency detected.');
+                body+=charterPara(notes.join(' ')||'No schedule, budget or resource exceptions identified by the current checks.');
+                body+=charterPara('9. Major version history','section')+charterTable(['Version','Date','Note'],versionHistory.map(v=>['v'+v.version,v.date,v.note]),[1500,2200,6300]);
+                body+=charterPara('10. Approval and signatures','section')+charterPara('Approved baseline and project scope:')+charterSignature(manager,sponsor);
+                const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:bottom="950" w:left="900" w:right="900" w:header="420" w:footer="440"/></w:sectPr></w:body></w:document>`;
+                const footer=`<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${charterRun((data.name||'Project')+' | v'+getVersionString()+' | Page ',false,16,'64748B')}<w:fldSimple w:instr="PAGE"/></w:p></w:ftr>`;
+                const files={'[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>','_rels/.rels':'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>','word/_rels/document.xml.rels':`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>${rels.join('')}</Relationships>`,'word/document.xml':doc,'word/footer1.xml':footer,...media};
+                const url=URL.createObjectURL(charterZip(files)),name=(data.name||'project').toLowerCase().replace(/[^a-z0-9]+/g,'_');
+                downloadFile(url,`${name}_v${getVersionString()}_charter.docx`,true);showToast('Formatted portrait DOCX exported.');
+            }catch(e){console.error(e);showToast('DOCX export failed: '+e.message);}
+        }
+
+        function executeSave(format) {
+            closeSaveModal();
+            if (scheduleDirty) calculateSchedule();
+
+            if (format === 'json') {
+                // Auto-increment secondary version counter on every JSON save
+                versionMinor += 1;
+                syncVersionUI();
+                scheduleAutosave();
+
+                const data = getProjectDataObj();
+                const safeName = (data.name || 'project').toLowerCase().replace(/[^a-z0-9]/g, '_');
+                const verStr = getVersionString();
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                downloadFile(url, `${safeName}_v${verStr}.json`, true);
+                showToast(`JSON Saved (v${verStr}).`);
+                return;
+            }
+
+            const data = getProjectDataObj();
+            const safeName = (data.name || 'project').toLowerCase().replace(/[^a-z0-9]/g, '_');
+            const verStr = getVersionString();
+
+            if (format === 'csv') {
+                const lines = ['ID,Name,Dur,Cost,Predecessors,Resources,Crashable,MinDur,CrashCostPerDay,CrashExtraRes'];
+                tasks.forEach(t => {
+                    const p = t.preds.map(x => `${x.id}(${x.type || 'FS'}${x.lag || 0})`).join(';');
+                    const r = t.resources.map(x => `${x.id}[${x.units}]`).join(';');
+                    lines.push([
+                        escapeCSV(t.id),
+                        escapeCSV(t.name),
+                        t.dur,
+                        t.cost || 0,
+                        escapeCSV(p),
+                        escapeCSV(r),
+                        t.crashable ? 'YES' : 'NO',
+                        t.minDur ?? t.dur,
+                        t.crashCostPerDay || 0,
+                        escapeCSV(t.crashExtraRes || '')
+                    ].join(','));
+                });
+                const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                downloadFile(url, `${safeName}_v${verStr}.csv`, true);
+                showToast('CSV Exported.');
+                return;
+            }
+
+            if (format === 'doc') {
+                const sDateObj = parseISODateLocal(data.startDate);
+                const comp = analyzeProjectCompliance();
+                const ganttFit = fitImageToPortraitWord(generateGanttImageForReport(), 620, 440);
+                const pertFit = fitImageToPortraitWord(generatePertImageForReport(), 620, 400);
+
+                const targetRowsHTML = projectTargets.length > 0
+                    ? projectTargets.map(t => `
+                        <tr>
+                            <td style="padding:6px; border:1px solid #cbd5e1; font-weight:bold;">${escapeHTML(t.definition || '-')}</td>
+                            <td style="padding:6px; border:1px solid #cbd5e1;">${escapeHTML(t.metric || '-')}</td>
+                            <td style="padding:6px; border:1px solid #cbd5e1; color:#1e40af; font-weight:bold;">${escapeHTML(t.level || '-')}</td>
+                        </tr>`).join('')
+                    : `<tr><td colspan="3" style="padding:6px; border:1px solid #cbd5e1; color:#64748b; font-style:italic;">No project targets defined.</td></tr>`;
+
+                const riskRowsHTML = projectRisks.length > 0
+                    ? projectRisks.map(r => `
+                        <tr>
+                            <td style="padding:6px; border:1px solid #cbd5e1; font-weight:bold; color:#991b1b;">${escapeHTML(r.risk || '-')}</td>
+                            <td style="padding:6px; border:1px solid #cbd5e1;">${escapeHTML(r.mitigation || '-')}</td>
+                        </tr>`).join('')
+                    : `<tr><td colspan="2" style="padding:6px; border:1px solid #cbd5e1; color:#64748b; font-style:italic;">No project risks registered.</td></tr>`;
+
+                const scheduleRows = tasks.map(t => {
+                    const c = calculatedTasks[t.id];
+                    const isCrit = isZero(c.Float);
+                    const rStr = t.resources.map(r => `${resourceMap.get(r.id)?.name || r.id}[${r.units}]`).join(', ');
+                    const startD = addDays(sDateObj, c.ES).toLocaleDateString();
+                    const dueD = addDays(sDateObj, c.EF).toLocaleDateString();
+                    return `
+                        <tr style="${isCrit ? 'background:#fff1f2;' : ''}">
+                            <td style="padding:5px; border:1px solid #cbd5e1; font-weight:bold;">${escapeHTML(t.id)}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1; font-weight:bold;">${escapeHTML(t.name)}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1; text-align:center;">${t.dur}d</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1; text-align:right;">$${(t.cost || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1;">${startD}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1;">${dueD}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1; text-align:center; ${isCrit ? 'color:#be123c; font-weight:bold;' : ''}">${c.Float}d</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1; font-size:9px; color:#475569;">${escapeHTML(rStr || '-')}</td>
+                        </tr>`;
+                }).join('');
+
+                const resSummaryRows = resources.map(r => {
+                    const usage = computeDailyUsage(r.id);
+                    let peak = 0;
+                    for (let i = 0; i < usage.length; i++) if (usage[i] > peak) peak = usage[i];
+                    const over = peak > r.max + EPS;
+                    return `
+                        <tr>
+                            <td style="padding:5px; border:1px solid #cbd5e1; font-weight:bold;">${escapeHTML(r.id)}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1;">${escapeHTML(r.name)}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1; text-align:center;">${r.max}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1; text-align:center; ${over ? 'color:#be123c; font-weight:bold;' : ''}">${roundNum(peak)} ${over ? '(OVER)' : ''}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1; text-align:right;">$${r.cost.toLocaleString()}</td>
+                        </tr>`;
+                }).join('');
+
+                // Executive Advisory Note if out of target date/budget or not optimized
+                const advisoryNotes = [];
+                if (comp.isPastTargetDate) {
+                    advisoryNotes.push(`<b>Schedule Target Overrun:</b> Projected finish (${comp.finishDate.toLocaleDateString()}) exceeds the Target Date (${comp.targetDateObj.toLocaleDateString()}) by <b>${comp.daysOverTarget} day(s)</b>.`);
+                }
+                if (comp.isOverBudget) {
+                    advisoryNotes.push(`<b>Budget Target Overrun:</b> Estimated cost ($${totalProjectCost.toLocaleString(undefined, { minimumFractionDigits: 2 })}) exceeds the Target Budget ($${comp.targetBudget.toLocaleString(undefined, { minimumFractionDigits: 2 })}) by <b>$${comp.budgetVariance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</b>.`);
+                }
+                if (comp.conflictBlocks.length > 0) {
+                    advisoryNotes.push(`<b>Schedule Not Optimized (Resource Overallocations):</b> <b>${comp.conflictBlocks.length}</b> resource overallocation window(s) remain unresolved across the timeline.`);
+                }
+                if (hasCycle) {
+                    advisoryNotes.push(`<b>Network Logic Warning:</b> A circular dependency was detected in the task network and must be resolved.`);
+                }
+
+                const advisoryBlockHTML = advisoryNotes.length > 0 ? `
+                    <div style="margin-top:16px; padding:10px 12px; border:2px solid #e11d48; background:#fff1f2; page-break-inside:avoid;">
+                        <div style="font-size:11px; font-weight:bold; color:#9f1239; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:5px;">
+                            &#9888; Executive Advisory Notice — Compliance &amp; Optimization Exceptions
+                        </div>
+                        <ul style="margin:0; padding-left:16px; font-size:10px; color:#881337; line-height:1.5;">
+                            ${advisoryNotes.map(n => `<li style="margin-bottom:3px;">${n}</li>`).join('')}
+                        </ul>
+                    </div>` : '';
+
+                // Major Version History (only major versions)
+                const majorHistoryRows = versionHistory
+                    .slice()
+                    .sort((a, b) => a.major - b.major)
+                    .map(v => `
+                        <tr>
+                            <td style="padding:5px; border:1px solid #cbd5e1; font-weight:bold; color:#3730a3; text-align:center;">v${escapeHTML(v.version)}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1; text-align:center;">${escapeHTML(v.date)}</td>
+                            <td style="padding:5px; border:1px solid #cbd5e1;">${escapeHTML(v.note)}</td>
+                        </tr>`).join('');
+
+                const budgetDisplay = comp.hasTargetBudget
+                    ? `$${comp.targetBudget.toLocaleString(undefined, { minimumFractionDigits: 2 })}`
+                    : 'Not Set';
+
+                const docHTML = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>Executive Project Report</title>
+                    <style>
+                        @page WordSection1 { size: 595.3pt 841.9pt; mso-page-orientation: portrait; margin: 14mm; }
+                        div.WordSection1 { page: WordSection1; font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; }
+                    </style>
+                </head>
+                <body>
+                    <div class="WordSection1">
+                        <!-- Emphasised Executive Header Banner -->
+                        <table style="width:100%; border-collapse:collapse; background:#1e1b4b; color:#ffffff; margin-bottom:14px;">
+                            <tr>
+                                <td style="padding:14px 16px; vertical-align:middle;">
+                                    <div style="font-size:9px; font-weight:bold; color:#a5b4fc; letter-spacing:1.5px; text-transform:uppercase;">Executive Project Charter &amp; Schedule Report</div>
+                                    <div style="font-size:21px; font-weight:bold; color:#ffffff; margin-top:4px;">${escapeHTML(data.name || 'Untitled Project')}</div>
+                                    <div style="font-size:10px; color:#cbd5e1; margin-top:4px;">Generated: ${new Date().toLocaleDateString()} &nbsp;|&nbsp; Manager: ${escapeHTML(data.manager || 'N/A')} &nbsp;|&nbsp; Sponsor: ${escapeHTML(data.sponsor || 'N/A')}</div>
+                                </td>
+                                <td style="padding:14px 16px; text-align:right; vertical-align:middle; width:135pt;">
+                                    <table style="border-collapse:collapse; margin-left:auto; background:#f59e0b; border:2px solid #fef3c7;">
+                                        <tr>
+                                            <td style="padding:6px 12px; text-align:center;">
+                                                <div style="font-size:8px; font-weight:bold; color:#451a03; letter-spacing:1px; text-transform:uppercase;">VERSION</div>
+                                                <div style="font-size:16px; font-weight:bold; color:#1e1b4b; font-family:Consolas, monospace;">v${escapeHTML(verStr)}</div>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Executive KPI & Baseline Summary -->
+                        <table style="width:100%; border-collapse:collapse; margin-bottom:14px; font-size:10.5px; border:1px solid #cbd5e1; background:#f8fafc;">
+                            <tr>
+                                <td style="padding:7px; border:1px solid #cbd5e1;"><b>Start Date:</b><br>${escapeHTML(data.startDate || '-')}</td>
+                                <td style="padding:7px; border:1px solid #cbd5e1;"><b>Target Date:</b><br><span style="${comp.isPastTargetDate ? 'color:#be123c; font-weight:bold;' : ''}">${escapeHTML(data.targetDate || '-')}</span></td>
+                                <td style="padding:7px; border:1px solid #cbd5e1;"><b>Calc. Duration:</b><br>${projectDuration} Days</td>
+                                <td style="padding:7px; border:1px solid #cbd5e1;"><b>Target Budget:</b><br>${budgetDisplay}</td>
+                                <td style="padding:7px; border:1px solid #cbd5e1;"><b>Est. Cost:</b><br><span style="color:${comp.isOverBudget ? '#be123c' : '#4338ca'}; font-weight:bold;">$${totalProjectCost.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span></td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" style="padding:6px 7px; border:1px solid #cbd5e1; background:#ffffff;"><b>Core Team:</b> ${escapeHTML(data.team.filter(Boolean).join(', ') || 'None specified')}</td>
+                            </tr>
+                        </table>
+
+                        <h2 style="font-size:12.5px; color:#1e1b4b; margin:14px 0 6px 0; border-bottom:2px solid #e2e8f0; padding-bottom:3px;">1. Project Targets &amp; Success Metrics</h2>
+                        <table style="width:100%; border-collapse:collapse; text-align:left; font-size:10px; margin-bottom:14px;">
+                            <thead style="background:#f1f5f9;">
+                                <tr>
+                                    <th style="padding:6px; border:1px solid #cbd5e1; width:42%;">Target Definition</th>
+                                    <th style="padding:6px; border:1px solid #cbd5e1; width:33%;">Target Metrics</th>
+                                    <th style="padding:6px; border:1px solid #cbd5e1; width:25%;">Target Levels</th>
+                                </tr>
+                            </thead>
+                            <tbody>${targetRowsHTML}</tbody>
+                        </table>
+
+                        <h2 style="font-size:12.5px; color:#1e1b4b; margin:14px 0 6px 0; border-bottom:2px solid #e2e8f0; padding-bottom:3px;">2. Project Risks &amp; Mitigation / Contingency</h2>
+                        <table style="width:100%; border-collapse:collapse; text-align:left; font-size:10px; margin-bottom:16px;">
+                            <thead style="background:#f1f5f9;">
+                                <tr>
+                                    <th style="padding:6px; border:1px solid #cbd5e1; width:42%;">Risk Definition</th>
+                                    <th style="padding:6px; border:1px solid #cbd5e1; width:58%;">Mitigation / Contingency Plan</th>
+                                </tr>
+                            </thead>
+                            <tbody>${riskRowsHTML}</tbody>
+                        </table>
+
+                        ${ganttFit ? `
+                        <h2 style="font-size:12.5px; color:#1e1b4b; margin:16px 0 6px 0; border-bottom:2px solid #e2e8f0; padding-bottom:3px;">3. Project Gantt Schedule</h2>
+                        <div style="text-align:center; border:1px solid #e2e8f0; padding:6px; margin-bottom:16px;">
+                            <img src="${ganttFit.dataUrl}" width="${ganttFit.pxW}" height="${ganttFit.pxH}" style="width:${ganttFit.ptW}pt; height:${ganttFit.ptH}pt;" />
+                        </div>` : ''}
+
+                        ${pertFit ? `
+                        <h2 style="font-size:12.5px; color:#1e1b4b; margin:16px 0 6px 0; border-bottom:2px solid #e2e8f0; padding-bottom:3px;">4. PERT Network Diagram</h2>
+                        <div style="text-align:center; border:1px solid #e2e8f0; padding:6px; margin-bottom:16px;">
+                            <img src="${pertFit.dataUrl}" width="${pertFit.pxW}" height="${pertFit.pxH}" style="width:${pertFit.ptW}pt; height:${pertFit.ptH}pt;" />
+                        </div>` : ''}
+
+                        <h2 style="font-size:12.5px; color:#1e1b4b; margin:16px 0 6px 0; border-bottom:2px solid #e2e8f0; padding-bottom:3px;">5. Task Schedule &amp; Costing</h2>
+                        <table style="width:100%; border-collapse:collapse; text-align:left; font-size:9.5px; margin-bottom:16px;">
+                            <thead style="background:#f1f5f9;">
+                                <tr>
+                                    <th style="padding:5px; border:1px solid #cbd5e1;">ID</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1;">Task Name</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1; text-align:center;">Dur</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1; text-align:right;">Cost</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1;">Start</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1;">Finish</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1; text-align:center;">Float</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1;">Resources</th>
+                                </tr>
+                            </thead>
+                            <tbody>${scheduleRows}</tbody>
+                        </table>
+
+                        ${resources.length > 0 ? `
+                        <h2 style="font-size:12.5px; color:#1e1b4b; margin:16px 0 6px 0; border-bottom:2px solid #e2e8f0; padding-bottom:3px;">6. Resource Pool &amp; Peak Utilization</h2>
+                        <table style="width:100%; border-collapse:collapse; text-align:left; font-size:9.5px; margin-bottom:16px;">
+                            <thead style="background:#f1f5f9;">
+                                <tr>
+                                    <th style="padding:5px; border:1px solid #cbd5e1;">ID</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1;">Resource Name</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1; text-align:center;">Max Units</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1; text-align:center;">Peak Load</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1; text-align:right;">Cost / Day</th>
+                                </tr>
+                            </thead>
+                            <tbody>${resSummaryRows}</tbody>
+                        </table>` : ''}
+
+                        ${advisoryBlockHTML}
+
+                        <h2 style="font-size:12px; color:#1e1b4b; margin:18px 0 6px 0; border-bottom:2px solid #e2e8f0; padding-bottom:3px;">Major Version History</h2>
+                        <table style="width:100%; border-collapse:collapse; text-align:left; font-size:9.5px; margin-bottom:20px;">
+                            <thead style="background:#f1f5f9;">
+                                <tr>
+                                    <th style="padding:5px; border:1px solid #cbd5e1; width:18%; text-align:center;">Major Version</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1; width:22%; text-align:center;">Date</th>
+                                    <th style="padding:5px; border:1px solid #cbd5e1; width:60%;">Milestone Note</th>
+                                </tr>
+                            </thead>
+                            <tbody>${majorHistoryRows}</tbody>
+                        </table>
+
+                        <table style="width: 100%; margin-top: 28px; border: none; page-break-inside: avoid;">
+                            <tr>
+                                <td style="width: 42%; border: none; text-align: center; vertical-align: bottom; padding: 0;">
+                                    <div style="border-bottom: 1px solid #000; margin-bottom: 5px; height: 32px;"></div>
+                                    <strong style="color: #334155; font-size:11px;">Project Leader / Manager</strong><br>
+                                    <span style="color: #475569; font-size:10px;">${escapeHTML(data.manager || '____________________')}</span>
+                                </td>
+                                <td style="width: 16%; border: none; padding: 0;"></td>
+                                <td style="width: 42%; border: none; text-align: center; vertical-align: bottom; padding: 0;">
+                                    <div style="border-bottom: 1px solid #000; margin-bottom: 5px; height: 32px;"></div>
+                                    <strong style="color: #334155; font-size:11px;">Project Sponsor</strong><br>
+                                    <span style="color: #475569; font-size:10px;">${escapeHTML(data.sponsor || '____________________')}</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </body>
+                </html>`;
+
+                const blob = new Blob(['\ufeff', docHTML], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                downloadFile(url, `${safeName}_v${verStr}_executive_report.doc`, true);
+                showToast(`Portrait Executive Report (v${verStr}) Exported.`);
+            }
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    applyProjectData(data);
+                    syncHeader();
+                    renderTargetsTable();
+                    renderRisksTable();
+                    renderResourceTable();
+                    renderTable();
+                    scheduleAutosave();
+                    if (activeTabId === 'gantt') renderGantt();
+                    else if (activeTabId === 'pert') renderPert();
+                    else if (activeTabId === 'resource-usage') renderResourceUsage();
+                    showToast(`Project Loaded (v${getVersionString()}).`);
+                } catch (err) {
+                    showToast('Failed to load file. Invalid JSON format.');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function printReport() {
+            if (scheduleDirty) calculateSchedule();
+            const printBox = document.getElementById('print-charts-container');
+            const ganttObj = generateGanttImageForReport();
+            const pertObj = generatePertImageForReport();
+            printBox.innerHTML = `
+                ${ganttObj ? `<div><h3 class="text-sm font-bold text-slate-700 mb-2">Gantt Schedule</h3><img src="${ganttObj.dataUrl}" class="w-full border border-slate-200 rounded" /></div>` : ''}
+                ${pertObj ? `<div><h3 class="text-sm font-bold text-slate-700 mb-2">PERT Network</h3><img src="${pertObj.dataUrl}" class="w-full border border-slate-200 rounded" /></div>` : ''}
+            `;
+            switchTab('project');
+            setTimeout(() => window.print(), 150);
+        }
+    </script>
+</body>
+</html>
